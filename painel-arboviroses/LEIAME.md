@@ -3,7 +3,6 @@
 Painel de dengue, chikungunya e zika dos 7 municípios da VIII Região de Saúde de Pernambuco, de apoio ao Grupo Técnico Regional de Enfrentamento às Arboviroses.
 
 - **Endereço público (link oficial):** https://hallmeberg.github.io/portal-vigilancia-viii/painel-arboviroses/
-- **Endereço para atualizar:** https://hallmeberg.github.io/portal-vigilancia-viii/painel-arboviroses/?atualizar
 - **Arquivo:** `index.html` (página única, com os dados agregados embutidos, cerca de 2 MB)
 - **Publicado no GitHub em:** 26/11/2026, a partir da versão do Claude (https://claude.ai/artifact/RrwD9312gCyukVExDtoCwh), que deixa de ser o link oficial
 
@@ -22,52 +21,49 @@ Filtros: agravo, ano (início dos sintomas) e município de residência. As tabe
 
 ## Como atualizar (quinzenal ou mensal)
 
-A publicação é **automática**: o painel grava a versão nova direto no repositório, sem baixar nem enviar arquivos à mão.
+O painel **não tem mais botão de atualização**. A atualização é feita pelo Claude, na conversa do projeto "PAINEL ARBOVIROSES":
 
-1. Exporte o **ano corrente** de dengue e chikungunya (Sinan Online, arquivos DENGON e CHIKON) e de zika (Sinan Net, DBF ou planilha Excel convertida), por **residência**, **Regional VIII**, com chave fonética e data de nascimento.
-2. Abra o endereço para atualizar (com `?atualizar`) e clique em **Atualizar base de dados**.
-3. Escolha os arquivos e clique em **Ler arquivos**. Confira os totais da VIII GERES (antes → depois).
-4. Informe a **chave de acesso do GitHub** (só na primeira vez, se marcar "Lembrar neste computador") e clique em **Publicar atualização**.
-5. Em 1 a 2 minutos o link oficial mostra os dados novos. Recarregue a página.
+1. Exporte o **ano corrente** de dengue e chikungunya (Sinan Online, arquivos DENGON e CHIKON) e de zika (Sinan Net, arquivo NINDINET; as fichas de outros agravos são ignoradas), por **residência**, **Regional VIII**, com chave fonética e data de nascimento.
+2. Envie os arquivos DBF na conversa e peça a atualização.
+3. O Claude recalcula o painel com o atualizador desta pasta, confere os totais da VIII GERES (antes → depois) e publica o `index.html` e o `versao.json` no repositório.
+4. Em 1 a 2 minutos o link oficial mostra os dados novos.
 
-O botão **Baixar index.html** continua no diálogo como reserva, para publicar à mão se o GitHub estiver fora do ar.
+### Atualizador (pasta `atualizador/`)
 
-Os arquivos do Sinan são lidos só no computador de quem atualiza. O que vai para o GitHub são apenas contagens agregadas: nenhum nome, endereço, telefone ou Cartão SUS.
+| Arquivo | Função |
+|---|---|
+| `processador.js` | Regras de leitura dos DBF e de cálculo (as mesmas do antigo botão do painel) |
+| `modelo.html` | Página do painel sem dados (marcador `@@DADOS@@`) |
+| `atualizar.js` | Lê os dados atuais do `index.html`, recalcula os anos enviados e grava `index.html` e `versao.json` |
 
-### Chave de acesso do GitHub (uma vez por pessoa)
+Uso (Node.js 18 ou mais novo), de dentro da pasta `atualizador/`:
 
-O GitHub só aceita gravar no repositório com uma chave da conta de quem tem permissão. Para criar:
+```
+node atualizar.js --simular DENGON....dbf CHIKON....dbf NINDINET....DBF   # só confere os totais
+node atualizar.js DENGON....dbf CHIKON....dbf NINDINET....DBF             # grava index.html e versao.json
+node atualizar.js --populacao pop.json ...                                 # quando faltar a população de um ano
+```
 
-1. No GitHub, vá em **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
-2. **Repository access:** "Only select repositories" → `hallmeberg/portal-vigilancia-viii`.
-3. **Permissions → Repository permissions → Contents:** "Read and write". Nada mais.
-4. **Expiration:** até 1 ano. Quando vencer, o painel avisa e basta gerar outra.
-5. Copie a chave (começa com `github_pat_`) e cole no diálogo de atualização.
-
-Cuidados com a chave:
-- Não envie a chave por WhatsApp ou e-mail, e não a coloque em nenhum arquivo do repositório.
-- "Lembrar neste computador" guarda a chave no navegador. Use só em computador de uso pessoal; nos demais, deixe desmarcado (ela é apagada ao fechar o navegador).
-- Para outra pessoa atualizar: adicione a conta dela como colaboradora do repositório (**Settings → Collaborators**) e ela cria a própria chave.
-- Se a chave vazar, apague-a em **Personal access tokens** e gere outra.
-
-### Proteção contra sobrescrever dados
-
-O arquivo `versao.json` registra quando o painel foi publicado pela última vez. Antes de publicar, o painel confere esse arquivo: se outra pessoa publicou depois que a página foi aberta, ele bloqueia e pede para recarregar, para não apagar a atualização mais nova.
+`pop.json` tem o formato `{"Afrânio": {"2027": 19000}, "Cabrobó": {"2027": ...}, ...}` com os 7 municípios. Os arquivos do Sinan nunca são gravados no repositório: só as contagens agregadas vão para o `index.html`.
 
 ## Regras importantes
 
 - **Anos fechados:** 2016 a 2025 estão congelados. Arquivos desses anos são ignorados, com aviso.
-- **Virada do ano:** enquanto 2026 não for encerrado, envie os arquivos de 2026 junto com os de 2027. Quando 2026 for encerrado, o limite de anos fechados precisa passar para 2026 (ajuste feito no código, campo `fechado_ate`).
-- **População:** se faltar a população de um ano, o painel pede os 7 valores antes de continuar e os grava no arquivo gerado.
+- **Virada do ano:** enquanto 2026 não for encerrado, envie os arquivos de 2026 junto com os de 2027. Quando 2026 for encerrado, o limite de anos fechados precisa passar para 2026 (campo `fechado_ate` do bloco de dados do `index.html`).
+- **População:** se faltar a população de um ano, o atualizador para e pede os 7 valores (opção `--populacao`), que ficam gravados no painel.
 - **Caso provável:** todo notificado, exceto descartado. Incidência por 100 mil habitantes, com a população da tabela da VIII GERES.
 
 ## Cuidados
 
 - O GitHub Pages é **público**: qualquer pessoa com o link vê o painel. Os dados são agregados, mas em municípios pequenos alguns recortes têm 1 ou 2 casos.
-- Quem abre o endereço com `?atualizar` consegue ler arquivos e ver a conferência, mas só publica quem tem uma chave com permissão de escrita no repositório.
 - A versão no Claude não é mais atualizada; use sempre este endereço.
 
 ## Histórico
+
+### 03/12/2026
+- Base de 2026 atualizada: notificações até 01/12/2026 (SE 48). Dengue 1.411 casos prováveis (antes 1.371), chikungunya 53 (antes 51) e zika 6 (antes 4) na VIII GERES.
+- Retirado o botão "Atualizar base de dados" (e o diálogo, a chave do GitHub e a cópia do modelo embutida na página). A atualização passou a ser feita pelo Claude com o atualizador da pasta `atualizador/`. As chaves de acesso do GitHub criadas para o botão não são mais necessárias e podem ser apagadas.
+- A página ficou mais leve (sem o modelo duplicado em base64).
 
 ### 26/11/2026 (tarde)
 - Publicação **automática** no GitHub: o botão "Publicar atualização" grava o `index.html` e o `versao.json` direto no repositório (API do GitHub), com a chave de acesso de quem atualiza. Antes, era preciso baixar o arquivo e enviá-lo à mão.

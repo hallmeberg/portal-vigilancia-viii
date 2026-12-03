@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Painel de Arboviroses – VIII GERES</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f3f5f9; --panel: #ffffff; --fg: #15213a; --muted: #5a6680; --line: #dde3ee; --grid: #e8ecf3; --soft: #eef2f8;
+  --pe-azul: #0b3d91; --pe-azul2: #1660c9; --pe-amarelo: #ffc20e; --pe-vermelho: #d7262b; --pe-verde: #00a651;
+  --ok: #138a4b; --bad: #c62828; --tip: #ffffff; --shadow: 0 6px 24px rgba(17, 34, 68, .14);
+  --ag: #d7262b; --r: 10px;
+  --f-txt: "Atkinson Hyperlegible", "Segoe UI", Roboto, Arial, sans-serif;
+  --f-tit: "Bricolage Grotesque", "Segoe UI", Roboto, Arial, sans-serif;
+  box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { color-scheme: dark; --bg: #0e1422; --panel: #161f33; --fg: #e8edf7; --muted: #9aa6bf; --line: #27334d; --grid: #222d45; --soft: #1c2740; --ok: #46c27f; --bad: #ff6b6b; --tip: #1e2a44; --shadow: 0 6px 24px rgba(0, 0, 0, .45); }
+}
+:root[data-theme="dark"] { color-scheme: dark; --bg: #0e1422; --panel: #161f33; --fg: #e8edf7; --muted: #9aa6bf; --line: #27334d; --grid: #222d45; --soft: #1c2740; --ok: #46c27f; --bad: #ff6b6b; --tip: #1e2a44; --shadow: 0 6px 24px rgba(0, 0, 0, .45); }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--f-txt); font-size: 15px; line-height: 1.45; -webkit-text-size-adjust: 100%; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--pe-azul2); outline-offset: 2px; }
+.arb { max-width: 1400px; margin: 0 auto; padding: clamp(10px, 2.4vw, 26px); display: grid; gap: 16px; }
+
+/* cabeçalho */
+.hero { position: relative; overflow: hidden; border-radius: 14px; color: #fff; padding: clamp(18px, 3vw, 30px) clamp(18px, 3.4vw, 36px) calc(clamp(18px, 3vw, 30px) + 10px);
+  background: radial-gradient(120% 140% at 100% 0%, #2a7bf0 0%, rgba(42, 123, 240, 0) 55%), linear-gradient(118deg, #072a66 0%, #0b3d91 55%, #1660c9 100%); }
+.hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: linear-gradient(90deg, var(--pe-verde) 0 33.3%, var(--pe-amarelo) 33.3% 66.6%, var(--pe-vermelho) 66.6% 100%); }
+.hero .sol { position: absolute; right: clamp(-60px, -3vw, -20px); top: -70px; width: 240px; height: 240px; pointer-events: none; opacity: .9; }
+.hero .org { margin: 0 0 6px; font-size: 13px; opacity: .85; position: relative; }
+.hero h1 { font-family: var(--f-tit); font-weight: 700; font-size: clamp(26px, 4.2vw, 42px); line-height: 1.04; letter-spacing: -.01em; margin: 0; position: relative; max-width: 18ch; }
+.hero .sub { margin: 8px 0 0; font-size: 15px; opacity: .92; position: relative; }
+.hero .take { margin: 14px 0 0; font-size: 16px; position: relative; max-width: 68ch; }
+.hero .take b { font-weight: 700; }
+.low { text-transform: lowercase; }
+
+/* filtros */
+.barra { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 16px; }
+.barra label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.barra select { min-width: 11.5rem; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 7px 13px; cursor: pointer; font-size: 14px; }
+.btn:hover { border-color: var(--ag); }
+.btn[aria-pressed="true"] { background: var(--ag); border-color: var(--ag); color: #fff; }
+.btn-forte { background: var(--pe-azul); border-color: var(--pe-azul); color: #fff; font-weight: 700; }
+.btn-forte:hover { background: var(--pe-azul2); border-color: var(--pe-azul2); }
+.btn-forte:disabled { opacity: .45; cursor: not-allowed; }
+.btn[hidden] { display: none; }
+.meta { margin-left: auto; font-size: 13px; color: var(--muted); max-width: 48ch; }
+
+/* abas */
+.abas { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 2px solid var(--line); }
+.aba { background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -2px; padding: 9px 14px; color: var(--muted); cursor: pointer; font-size: 15px; }
+.aba[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--ag); font-weight: 700; }
+.pag { display: grid; gap: 16px; }
+.pag[hidden] { display: none; }
+
+/* números */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); gap: 10px; }
+.kpi { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px 12px 18px; position: relative; overflow: hidden; }
+.kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--ag); }
+.kpi.am::before { background: var(--pe-amarelo); } .kpi.az::before { background: var(--pe-azul2); } .kpi.vd::before { background: var(--pe-verde); }
+.kpi[hidden] { display: none; }
+.kpi .l { margin: 0; font-size: 13px; color: var(--muted); }
+.kpi .v { margin: 2px 0; font-family: var(--f-tit); font-weight: 700; font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.kpi .p { margin: 0; font-size: 13px; color: var(--muted); }
+.up { color: var(--bad); } .down { color: var(--ok); }
+
+/* cartões */
+.grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 16px; }
+.cartao { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; min-width: 0; }
+.cartao[hidden] { display: none; }
+.cartao.larga { grid-column: 1 / -1; }
+.cartao h2 { font-family: var(--f-tit); font-weight: 700; font-size: 19px; margin: 0; letter-spacing: -.005em; }
+.nota { font-size: 13px; color: var(--muted); margin: 4px 0 12px; max-width: 95ch; }
+.topo { display: flex; flex-wrap: wrap; gap: 10px; align-items: start; justify-content: space-between; }
+.grupo { display: flex; gap: 6px; flex-wrap: wrap; }
+.graf { position: relative; width: 100%; }
+.graf svg { display: block; overflow: visible; }
+.h220 { min-height: 220px; } .h260 { min-height: 260px; } .h320 { min-height: 320px; } .h360 { min-height: 360px; }
+.eixo text { fill: var(--muted); font-size: 12px; font-family: var(--f-txt); }
+.eixo line { stroke: var(--grid); } .eixo path { stroke: var(--line); }
+.dica { position: absolute; pointer-events: none; background: var(--tip); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); padding: 7px 10px; font-size: 13px; white-space: nowrap; z-index: 5; opacity: 0; transition: opacity .12s; }
+.dica .t { color: var(--muted); margin-bottom: 2px; }
+.dica .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.leg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); margin-top: 8px; }
+.leg i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -2px; }
+.leg i.linha { height: 3px; vertical-align: 3px; }
+.vazio { color: var(--muted); font-size: 14px; padding: 24px 0; text-align: center; }
+
+/* tabelas */
+.tabbox { max-height: 32rem; overflow: auto; }
+table.tab { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.tab th { position: sticky; top: 0; background: var(--panel); text-align: right; font-weight: 700; color: var(--muted); padding: 8px; border-bottom: 1px solid var(--line); }
+.tab th:first-child, .tab td:first-child { text-align: left; }
+.tab td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+.tab tbody tr { cursor: pointer; }
+.tab tbody tr:hover td { background: color-mix(in srgb, var(--ag) 8%, transparent); }
+.tab tr.tot td { font-weight: 700; }
+.tab tr.sel td { background: color-mix(in srgb, var(--ag) 15%, transparent); }
+.selo { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: #fff; white-space: nowrap; }
+
+/* notas */
+.det summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+.det dl { display: grid; grid-template-columns: minmax(9rem, 15rem) 1fr; gap: 8px 18px; margin: 8px 0 14px; }
+.det dt { font-weight: 700; } .det dd { margin: 0; color: var(--muted); max-width: 80ch; }
+
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--pe-azul); color: #fff; padding: 10px 16px; border-radius: 10px; box-shadow: var(--shadow); font-size: 14px; z-index: 50; max-width: calc(100vw - 32px); }
+.toast[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .dica { transition: none; } }
+@media (max-width: 640px) { .meta { margin-left: 0; } .det dl { grid-template-columns: 1fr; } .barra select { min-width: 9rem; } }
+</style>
+</head>
+<body>
+<div class="arb">
+  <header class="hero">
+    <svg class="sol" viewBox="0 0 240 240" aria-hidden="true"><g fill="#ffc20e"><circle cx="120" cy="120" r="34"/><g opacity=".55"><path d="M120 46 128 82 112 82Z"/><path d="M120 194 112 158 128 158Z"/><path d="M46 120 82 112 82 128Z"/><path d="M194 120 158 128 158 112Z"/><path d="M68 68 96 90 90 96Z"/><path d="M172 172 144 150 150 144Z"/><path d="M172 68 150 96 144 90Z"/><path d="M68 172 90 144 96 150Z"/></g></g></svg>
+    <p class="org"><a id="voltar-portal" href="../" hidden style="color:#fff;text-decoration:underline;margin-right:10px">← Portal da Vigilância</a>Vigilância em Saúde, VIII Gerência Regional de Saúde de Pernambuco</p>
+    <h1>Painel de Arboviroses da VIII GERES</h1>
+    <p class="sub">Apoio ao Grupo Técnico Regional de Enfrentamento às Arboviroses. Dengue, chikungunya e zika, de <span data-x="ano_inicio">—</span> a <span data-x="ano_atual">—</span>.</p>
+    <p class="take" id="frase">—</p>
+  </header>
+
+  <div class="barra">
+    <label>Agravo<select id="f-agravo"></select></label>
+    <label>Ano (início dos sintomas)<select id="f-ano"></select></label>
+    <label>Município de residência<select id="f-mun"></select></label>
+    <button class="btn" type="button" id="limpar">Limpar filtros</button>
+    <p class="meta">Sinan Online, notificações até <b data-x="data_ultima_notificacao" data-f="data">—</b>. As semanas <b data-x="se_consolidacao_inicio">—</b> a <b data-x="se_atual">—</b> de <b data-x="ano_atual">—</b> ainda estão em consolidação. <span id="atualizado"></span></p>
+  </div>
+
+  <nav class="abas" role="tablist" aria-label="Páginas do painel">
+    <button class="aba" role="tab" type="button" data-aba="visao-geral">Visão geral</button>
+    <button class="aba" role="tab" type="button" data-aba="situacao-atual">Situação atual</button>
+    <button class="aba" role="tab" type="button" data-aba="perfil">Perfil dos casos</button>
+    <button class="aba" role="tab" type="button" data-aba="gravidade">Gravidade e laboratório</button>
+    <button class="aba" role="tab" type="button" data-aba="qualidade">Qualidade dos dados</button>
+    <button class="aba" role="tab" type="button" data-aba="notas">Notas e método</button>
+  </nav>
+
+  <!-- VISÃO GERAL -->
+  <section class="pag" id="visao-geral" role="tabpanel">
+    <div class="kpis">
+      <div class="kpi az"><p class="l">Notificados</p><p class="v" data-k="notificados">—</p><p class="p">todas as fichas, inclusive descartadas</p></div>
+      <div class="kpi"><p class="l">Casos prováveis</p><p class="v" data-k="provaveis">—</p><p class="p"><span data-k="var_provaveis_pct" data-f="delta">—</span> em relação ao ano anterior</p></div>
+      <div class="kpi"><p class="l">Incidência por 100 mil hab.</p><p class="v" data-k="incidencia" data-f="inc">—</p><p class="p">classe <b data-k="classe_incidencia" data-f="classe">—</b></p></div>
+      <div class="kpi am"><p class="l">Confirmados</p><p class="v" data-k="confirmados">—</p><p class="p"><span data-k="pct_conf_laboratorial" data-f="pct">—</span> por laboratório</p></div>
+      <div class="kpi am"><p class="l">Em investigação</p><p class="v" data-k="em_investigacao">—</p><p class="p">sem classificação ou com critério 3</p></div>
+      <div class="kpi vd"><p class="l">Descartados</p><p class="v" data-k="descartados">—</p><p class="p"><span data-k="pct_descartados" data-f="pct">—</span> das notificações</p></div>
+      <div class="kpi"><p class="l">Óbitos pelo agravo</p><p class="v" data-k="obitos">—</p><p class="p"><span data-k="obitos_em_investigacao">—</span> em investigação</p></div>
+    </div>
+    <div class="cartao">
+      <div class="topo">
+        <div><h2>Curva epidêmica por semana de início dos sintomas</h2>
+          <p class="nota">O ano selecionado, em destaque, e os dois anteriores, para o município escolhido. A faixa cinza marca as semanas mais recentes, ainda em consolidação.</p></div>
+        <div class="grupo" role="group" aria-label="Medida da curva">
+          <button class="btn" type="button" data-metrica="provaveis">Casos prováveis</button>
+          <button class="btn" type="button" data-metrica="incidencia">Incidência</button>
+        </div>
+      </div>
+      <div class="graf h320" id="g-curva"></div>
+    </div>
+    <div class="grade">
+      <div class="cartao">
+        <h2>Incidência acumulada por município</h2>
+        <p class="nota">Casos prováveis por 100 mil habitantes no ano. Clique em um município para filtrar o painel; clique de novo para voltar à região.</p>
+        <div class="graf h360" id="g-mapa"></div>
+        <div class="leg"><span><i style="background:#1e9e57"></i>Baixa: <span data-c="baixa">—</span></span><span><i style="background:#f0a500"></i>Média: <span data-c="media">—</span></span><span><i style="background:#d7262b"></i>Alta: <span data-c="alta">—</span></span></div>
+      </div>
+      <div class="cartao">
+        <div class="topo"><div><h2>Indicadores por município</h2><p class="nota">Ano e agravo selecionados, em ordem de incidência. Clique numa linha para filtrar.</p></div>
+          <button class="btn baixar" type="button" data-tabela="municipios" hidden>Baixar CSV</button></div>
+        <div class="tabbox"><table class="tab"><thead><tr><th>Município</th><th>População</th><th>Notif.</th><th>Prováveis</th><th>Incid.</th><th>Classe</th><th>Confirm.</th><th>% descart.</th><th>Hospit.</th><th>Óbitos</th></tr></thead><tbody id="t-mun"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SITUAÇÃO ATUAL -->
+  <section class="pag" id="situacao-atual" role="tabpanel" hidden>
+    <div class="cartao">
+      <div class="topo"><div><h2>Sinalização por município em <span data-x="ano_atual">—</span></h2>
+        <p class="nota">Compara as 4 semanas consolidadas mais recentes (SE <b data-x="se_ref_inicio">—</b> a <b data-x="se_ref_fim">—</b>) com as mesmas semanas de <span data-x="ano_anterior">—</span>. “Aumento sustentado” significa casos prováveis acima do ano anterior em <span data-c="semanas">—</span> ou mais semanas seguidas, critério do nível 1 do Plano de Contingência Nacional. O agravo segue o filtro; o ano não se aplica aqui.</p></div>
+        <button class="btn baixar" type="button" data-tabela="situacao" hidden>Baixar CSV</button></div>
+      <div class="tabbox"><table class="tab"><thead><tr><th>Município</th><th>Prováveis 4 SE</th><th>Mesmas SE do ano anterior</th><th>Variação</th><th>Incid. 4 SE</th><th>Semanas seguidas acima do ano anterior</th><th>Incid. acumulada no ano</th><th>Semanas acima do limite (4 SE)</th><th>Diagrama de controle (SE mais recente)</th><th>Sinalização</th></tr></thead><tbody id="t-sit"></tbody></table></div>
+    </div>
+    <div class="cartao">
+      <div class="topo">
+        <div><h2>Diagrama de controle de <span data-x="ano_atual">—</span></h2>
+          <p class="nota">Incidência semanal do ano atual (casos prováveis por 100 mil hab.) contra o canal endêmico de <span data-x="referencia_inicio">—</span> a <span data-x="referencia_fim">—</span>: média semanal ± <span data-c="z">—</span> desvio-padrão. Anos de referência: <b id="d-ref">—</b>; excluídos: <b id="d-exc">—</b>. Agravo e município seguem os filtros.</p></div>
+        <div class="grupo" role="group" aria-label="Anos de referência">
+          <button class="btn" type="button" data-ref="sem_epidemicos">Sem anos epidêmicos</button>
+          <button class="btn" type="button" data-ref="todos">Todos os anos</button>
+        </div>
+      </div>
+      <p class="nota so-zika" style="margin:0 0 8px"><b>Atenção na zika:</b> como a média semanal da série é quase zero, um único caso provável já passa do limite superior. Para a zika, use o diagrama como sinal para investigar o caso, não como indicador de epidemia.</p>
+      <div class="graf h320" id="g-diag"></div>
+      <div class="leg"><span><i style="background:rgba(240,165,0,.3)"></i>Canal endêmico</span><span><i class="linha" style="background:#d7262b"></i>Limite superior</span><span><i class="linha" style="background:var(--muted)"></i>Média</span><span><i class="linha" style="background:var(--ag)"></i>Ano atual</span></div>
+    </div>
+    <div class="cartao">
+      <h2>Mapa de calor da incidência semanal por município</h2>
+      <p class="nota">Casos prováveis por 100 mil habitantes em cada semana epidemiológica do ano selecionado. Cores mais quentes indicam transmissão mais intensa.</p>
+      <div class="graf h260" id="g-calor"></div>
+    </div>
+  </section>
+
+  <!-- PERFIL -->
+  <section class="pag" id="perfil" role="tabpanel" hidden>
+    <div class="grade">
+      <div class="cartao larga">
+        <h2>Casos prováveis por faixa etária e sexo</h2>
+        <p class="nota">Feminino à esquerda, masculino à direita. “Ignorada” reúne idades ausentes ou inconsistentes.</p>
+        <div class="graf h360" id="g-piramide"></div>
+        <div class="leg"><span><i style="background:#c2185b"></i>Feminino</span><span><i style="background:#1660c9"></i>Masculino</span></div>
+      </div>
+      <div class="cartao"><h2>Raça/cor</h2><p class="nota">Casos prováveis, conforme autodeclaração.</p><div class="graf h220" id="g-raca"></div></div>
+      <div class="cartao"><h2>Gestantes</h2><p class="nota">Casos prováveis em gestantes por trimestre. Total: <b data-k="gestantes">—</b>.</p><div class="graf h220" id="g-gest"></div></div>
+    </div>
+  </section>
+
+  <!-- GRAVIDADE -->
+  <section class="pag" id="gravidade" role="tabpanel" hidden>
+    <div class="kpis">
+      <div class="kpi so-dengue"><p class="l">Dengue com sinais de alarme</p><p class="v" data-k="sinais_alarme">—</p><p class="p">classificação 11</p></div>
+      <div class="kpi so-dengue"><p class="l">Dengue grave</p><p class="v" data-k="graves">—</p><p class="p">classificação 12</p></div>
+      <div class="kpi so-chik"><p class="l">Chikungunya na forma crônica</p><p class="v" data-k="chik_cronica">—</p><p class="p">apresentação clínica crônica</p></div>
+      <div class="kpi az nao-zika"><p class="l">Hospitalizados</p><p class="v" data-k="hospitalizados">—</p><p class="p">campo “ocorreu hospitalização” igual a sim</p></div>
+      <div class="kpi"><p class="l">Óbitos pelo agravo</p><p class="v" data-k="obitos">—</p><p class="p"><span data-k="obitos_outras_causas">—</span> por outras causas</p></div>
+      <div class="kpi am"><p class="l">Óbitos em investigação</p><p class="v" data-k="obitos_em_investigacao">—</p><p class="p">evolução 4</p></div>
+      <div class="kpi vd"><p class="l">Confirmados por laboratório</p><p class="v" data-k="conf_laboratorial">—</p><p class="p"><span data-k="conf_clinico_epidemiologico">—</span> por critério clínico-epidemiológico</p></div>
+    </div>
+    <div class="grade">
+      <div class="cartao"><h2>Classificação das notificações</h2><p class="nota">Todas as fichas do ano e município selecionados, inclusive descartadas.</p><div class="graf h260" id="g-classif"></div></div>
+      <div class="cartao so-dengue"><h2>Sorotipos de dengue identificados</h2><p class="nota">Casos prováveis com sorotipo identificado por isolamento viral ou RT-PCR, nos anos com resultado, para o município selecionado.</p><div class="graf h260" id="g-soro"></div></div>
+    </div>
+  </section>
+
+  <!-- QUALIDADE -->
+  <section class="pag" id="qualidade" role="tabpanel" hidden>
+    <div class="cartao">
+      <div class="topo"><div><h2>Indicadores de qualidade da vigilância</h2>
+        <p class="nota">Agravo e ano selecionados. Encerramento oportuno é a ficha encerrada em até <span data-c="dias">—</span> dias da notificação, entre as encerradas.</p></div>
+        <button class="btn baixar" type="button" data-tabela="qualidade" hidden>Baixar CSV</button></div>
+      <div class="tabbox"><table class="tab"><thead><tr><th>Município</th><th>Notif.</th><th>% encerramento oportuno</th><th>Fichas em aberto</th><th>Inconclusivos</th><th>% raça/cor ignorada</th><th>Data de sintomas inconsistente</th><th>Idade inconsistente</th><th>Duplicidades removidas</th></tr></thead><tbody id="t-qual"></tbody></table></div>
+    </div>
+    <div class="cartao">
+      <h2>Residentes de fora da região notificados na VIII GERES</h2>
+      <p class="nota">Fichas notificadas pelos municípios da região para pessoas que moram em outras regiões ou estados. Não entram nos indicadores, mas mostram a demanda assistencial.</p>
+      <div class="graf h260" id="g-fora"></div>
+    </div>
+  </section>
+
+  <!-- NOTAS -->
+  <section class="pag" id="notas" role="tabpanel" hidden>
+    <div class="cartao">
+      <h2>Notas e método</h2>
+      <details class="det" open><summary>Definições usadas no painel</summary><dl>
+        <dt>Caso notificado</dt><dd>Toda ficha de dengue (A90) ou chikungunya (A92.0) no Sinan Online, ou de zika (A92.8) no Sinan Net, de residente em um dos 7 municípios da VIII GERES.</dd>
+        <dt>Caso provável</dt><dd>Todo caso notificado, exceto os descartados (classificação 5). Inclui confirmados, inconclusivos e casos em investigação, como no painel do Ministério da Saúde.</dd>
+        <dt>Caso confirmado</dt><dd>Dengue e chikungunya: classificação 10, 11, 12 ou 13; zika: classificação 1 (Sinan Net). Em todos, com critério 1 (laboratório) ou 2 (clínico-epidemiológico). Na zika, o descarte é a classificação 2.</dd>
+        <dt>Em investigação</dt><dd>Ficha sem classificação ou com critério 3 (“em investigação”), conforme a Nota Técnica 25/2011.</dd>
+        <dt>Inconclusivo</dt><dd>Classificação 8, atribuída pelo sistema quando vence o prazo de investigação.</dd>
+        <dt>Incidência</dt><dd>Casos prováveis por 100 mil habitantes, com a população da tabela da VIII GERES para cada ano. Classes: baixa <span data-c="baixa">—</span>, média <span data-c="media">—</span>, alta <span data-c="alta">—</span>.</dd>
+        <dt>Ano e semana</dt><dd>Pela semana epidemiológica de início dos sintomas. Quando a data de sintomas é impossível (mais de 90 dias antes da notificação, ou depois dela), vale a semana da notificação.</dd>
+        <dt>Óbitos</dt><dd>Evolução 2 é óbito pelo agravo; evolução 4, óbito em investigação; evolução 3, óbito por outras causas.</dd>
+        <dt>Diagrama de controle</dt><dd>Para cada semana, média e desvio-padrão da incidência semanal dos 10 anos anteriores ao ano atual; limite superior igual à média mais <span data-c="z">—</span> desvios-padrão. Por padrão saem os anos epidêmicos, em que a incidência anual da VIII GERES foi alta (<span data-c="alta">—</span>); o botão “Todos os anos” os inclui.</dd>
+      </dl></details>
+      <details class="det"><summary>Tratamento das bases</summary><dl>
+        <dt>Fora da região</dt><dd>Fichas de residentes de outras regiões ou estados ficam fora dos indicadores e aparecem em Qualidade dos dados.</dd>
+        <dt>Duplicidades</dt><dd>Mesma chave fonética do nome, mesma data de nascimento e mesmo agravo, com sintomas até <span data-c="dup">—</span> dias de diferença: fica a ficha com a classificação mais específica.</dd>
+        <dt>Idade</dt><dd>Quando a data de nascimento é igual à de sintomas (idade de 0 dias digitada por engano), a idade é tratada como ignorada.</dd>
+        <dt>Chikungunya 2016</dt><dd>Fichas migradas do Sinan Net vieram com classificação 1 (confirmado) e 2 (descartado), convertidas em 13 e 5, conforme a Nota Informativa do Sinan Online 3.0.</dd>
+        <dt>Privacidade</dt><dd>Os arquivos DBF são processados fora do painel, na rotina de atualização. A página publicada guarda somente contagens: nenhum nome, endereço, telefone ou Cartão SUS.</dd>
+      </dl></details>
+      <details class="det"><summary>Como atualizar</summary><dl>
+        <dt>Quem pode</dt><dd>A equipe da Vigilância em Saúde envia os arquivos exportados ao Claude, que recalcula os indicadores com as regras abaixo e publica a nova versão do painel no GitHub. O painel não tem mais botão de atualização.</dd>
+        <dt>Rotina</dt><dd>Exporte o ano corrente de dengue e de chikungunya (Sinan Online) e de zika (Sinan Net), por residência, Regional VIII, e envie os arquivos DBF. O ano inteiro, porque encerramentos e reclassificações mudam fichas antigas.</dd>
+        <dt>Anos fechados</dt><dd>Os anos até <span data-x="fechado_ate">—</span> estão fechados: arquivos desses anos são ignorados e a série não muda.</dd>
+        <dt>Virada para o ano novo</dt><dd>Enquanto o ano que terminou não for encerrado, envie os arquivos dele junto com os do ano novo.</dd>
+        <dt>Virada do ano</dt><dd>Na primeira atualização do ano novo, informe a população dos 7 municípios para esse ano.</dd>
+      </dl></details>
+      <details class="det"><summary>Zika</summary><dl><dt>Ficha</dt><dd>A ficha de notificação/conclusão do Sinan Net não tem hospitalização, sinais de alarme, gravidade nem sorotipo: essas partes ficam ocultas quando a zika está selecionada.</dd><dt>Diagrama</dt><dd>Com casos raros, qualquer caso isolado passa do limite superior; serve como sinal para investigar.</dd></dl></details>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script type="application/json" id="dados">@@DADOS@@</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+(() => {
+  'use strict';
+  // ---------------------------------------------------------------- constantes
+  const REG = 'VIII GERES';
+  const LIM = { media: 101, alta: 300 };
+  const SEMANAS_ALERTA = 4, DIAS_OPORTUNO = 60, DIAS_DUP = 30, Z = 1.96;
+  const AG = { Dengue: '#d7262b', Chikungunya: '#e89f00', Zika: '#00a651' };
+  const ORD_AG = ['Dengue', 'Chikungunya', 'Zika'];
+  const CL = { Baixa: '#1e9e57', 'Média': '#f0a500', Alta: '#d7262b' };
+  const SIN = { 'Aumento sustentado': '#d7262b', 'Acima do ano anterior': '#e08a00', 'Igual ou abaixo do ano anterior': '#1e9e57', 'Sem casos': '#7c8798' };
+  const CANAL = { 'Acima do limite superior': '#d7262b', 'Dentro do canal, acima da média': '#e08a00', 'Na média ou abaixo': '#1e9e57' };
+  const CLS_COR = { 'Zika': '#00a651', 'Dengue': '#ef6f6c', 'Dengue com sinais de alarme': '#d7262b', 'Dengue grave': '#8b0f1a', 'Chikungunya': '#e89f00', 'Inconclusivo': '#9a7bd1', 'Sem classificação': '#5d8fd6', 'Descartado': '#9aa5b4' };
+  const SOROC = { 'DENV-1': '#1660c9', 'DENV-2': '#00a651', 'DENV-3': '#d7262b', 'DENV-4': '#9a7bd1' };
+  const SERIE = ['#1660c9', '#e89f00', '#00a651', '#9a7bd1', '#d7262b', '#5d8fd6', '#8b0f1a'];
+
+  d3.formatDefaultLocale({ decimal: ',', thousands: '.', grouping: [3], currency: ['R$ ', ''] });
+  const fInt = d3.format(',d'), f1 = d3.format(',.1f'), f2 = d3.format(',.2f');
+  const fDelta = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + f1(Math.abs(v)) + '%';
+  const FMT = { int: (v) => fInt(v), inc: (v) => f1(v), pct: (v) => f1(v) + '%', delta: fDelta, classe: (v) => String(v), txt: (v) => String(v) };
+  const fData = (s) => { const [a, m, d] = s.split('-'); return `${d}/${m}/${a}`; };
+  const fDia = (s) => { const [, m, d] = s.split('-'); return `${d}/${m}`; };
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  // ---------------------------------------------------------------- dados
+  const expandir = (t) => t.r.map((row) => { const o = {}; t.c.forEach((c, i) => { o[c] = row[i]; }); return o; });
+  const DADOS = JSON.parse($('#dados').textContent);
+  const B = {}; for (const n in DADOS.base) B[n] = expandir(DADOS.base[n]);
+  const EXT = B.extracao[0];
+  const FECHADO = DADOS.fechado_ate || null;
+  const idxResumo = new Map(B.resumo.map((r) => [r.agravo + '|' + r.ano + '|' + r.municipio, r]));
+
+  // ---------------------------------------------------------------- estado
+  const ABAS = ['visao-geral', 'situacao-atual', 'perfil', 'gravidade', 'qualidade', 'notas'];
+  const st = { agravo: 'Dengue', ano: EXT.ano_atual, municipio: REG, metrica: 'provaveis', referencia: 'sem_epidemicos' };
+  let aba = ABAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'visao-geral';
+  const set = (p) => { Object.assign(st, p); desenhar(); };
+  const linha = () => idxResumo.get(st.agravo + '|' + st.ano + '|' + st.municipio);
+
+  // ---------------------------------------------------------------- textos fixos e da extração
+  const CONST = { baixa: 'até ' + f1(LIM.media - 0.1), media: f1(LIM.media) + ' a ' + f1(LIM.alta - 0.1), alta: f1(LIM.alta) + ' ou mais', semanas: String(SEMANAS_ALERTA), dias: String(DIAS_OPORTUNO), dup: String(DIAS_DUP), z: f2(Z) };
+  $$('[data-c]').forEach((el) => { el.textContent = CONST[el.dataset.c] || '—'; });
+  $$('[data-x]').forEach((el) => { const v = el.dataset.x === 'fechado_ate' ? FECHADO : EXT[el.dataset.x]; el.textContent = v === undefined || v === null ? '—' : el.dataset.f === 'data' ? fData(v) : String(v); });
+  if (DADOS.atualizado_em) { const d = new Date(DADOS.atualizado_em); $('#atualizado').textContent = `Base atualizada em ${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.`; }
+
+  // ---------------------------------------------------------------- filtros
+  const selAg = $('#f-agravo'), selAno = $('#f-ano'), selMun = $('#f-mun');
+  [...new Set(B.resumo.map((r) => r.agravo))].sort((a, b) => ORD_AG.indexOf(a) - ORD_AG.indexOf(b)).forEach((v) => selAg.add(new Option(v, v)));
+  [...new Set(B.resumo.map((r) => r.ano))].sort((a, b) => b - a).forEach((v) => selAno.add(new Option(String(v), String(v))));
+  selMun.add(new Option('VIII GERES (todos)', REG));
+  [...new Set(B.resumo.map((r) => r.municipio))].filter((m) => m !== REG).sort((a, b) => a.localeCompare(b, 'pt-BR')).forEach((v) => selMun.add(new Option(v, v)));
+  selAg.onchange = () => set({ agravo: selAg.value });
+  selAno.onchange = () => set({ ano: Number(selAno.value) });
+  selMun.onchange = () => set({ municipio: selMun.value });
+  $('#limpar').onclick = () => set({ agravo: 'Dengue', ano: EXT.ano_atual, municipio: REG, metrica: 'provaveis', referencia: 'sem_epidemicos' });
+  $$('[data-metrica]').forEach((b) => { b.onclick = () => set({ metrica: b.dataset.metrica }); });
+  $$('[data-ref]').forEach((b) => { b.onclick = () => set({ referencia: b.dataset.ref }); });
+  $$('.aba').forEach((b) => { b.onclick = () => { aba = b.dataset.aba; history.replaceState(null, '', '#' + aba); desenhar(); }; });
+  window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (ABAS.includes(h)) { aba = h; desenhar(); } });
+
+  // ---------------------------------------------------------------- utilidades de gráfico
+  const novaDica = (el) => { const t = document.createElement('div'); t.className = 'dica'; el.appendChild(t); return t; };
+  const mostraDica = (el, t, ev, titulo, linhas) => {
+    t.replaceChildren();
+    const h = document.createElement('div'); h.className = 't'; h.textContent = titulo; t.appendChild(h);
+    linhas.forEach(([cor, txt]) => { const d = document.createElement('div'); if (cor) { const s = document.createElement('span'); s.className = 'sw'; s.style.background = cor; d.appendChild(s); } d.appendChild(document.createTextNode(txt)); t.appendChild(d); });
+    const r = el.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, w = t.offsetWidth, hh = t.offsetHeight;
+    let l = x + 14; if (l + w > el.clientWidth) l = x - w - 14; if (l < 0) l = 0;
+    let tp = y - hh - 10; if (tp < 0) tp = y + 14;
+    t.style.left = l + 'px'; t.style.top = tp + 'px'; t.style.opacity = 1;
+  };
+  const escondeDica = (t) => { t.style.opacity = 0; };
+  const novoSvg = (el, W, H) => d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`);
+  const medir = (svg, textos) => { const t = svg.append('text').attr('class', 'eixo').style('font-size', '12px'); let w = 0; textos.forEach((s) => { t.text(s); w = Math.max(w, t.node().getComputedTextLength()); }); t.remove(); return w; };
+  const estiloEixo = (g) => { g.attr('font-size', null).attr('font-family', null).attr('class', 'eixo'); };
+  const vazio = (el, txt) => { const p = document.createElement('p'); p.className = 'vazio'; p.textContent = txt; el.appendChild(p); };
+  const passoSE = (largura, nSe, rotulo) => [2, 4, 5, 8, 10, 13, 26].find((k) => largura / (nSe / k) >= rotulo) || 26;
+  const corMuted = () => getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#888';
+
+  // ---------------------------------------------------------------- números e frase
+  function numeros() {
+    const r = linha();
+    $$('[data-k]').forEach((el) => {
+      const v = r ? r[el.dataset.k] : null;
+      el.classList.remove('up', 'down'); el.style.color = '';
+      if (v === null || v === undefined) { el.textContent = '—'; return; }
+      const f = el.dataset.f || 'int';
+      el.textContent = FMT[f](v);
+      if (f === 'delta') { el.classList.toggle('up', v > 0); el.classList.toggle('down', v < 0); }
+      if (f === 'classe') el.style.color = CL[v];
+    });
+    const fr = $('#frase');
+    if (!r) { fr.textContent = '—'; return; }
+    fr.replaceChildren();
+    const b = (t, low) => { const e = document.createElement('b'); e.textContent = t; if (low) e.className = 'low'; return e; };
+    const tx = (t) => document.createTextNode(t);
+    fr.append(b(r.municipio), tx(' soma '), b(fInt(r.provaveis)), tx(' casos prováveis de '), b(r.agravo, true), tx(' em '), b(String(r.ano)), tx(': incidência de '), b(f1(r.incidencia)), tx(' por 100 mil habitantes, classificada como '), b(r.classe_incidencia, true));
+    if (r.var_provaveis_pct !== null) fr.append(tx(', e variação de '), b(fDelta(r.var_provaveis_pct)), tx(' em relação ao ano anterior.'));
+    else fr.append(tx('.'));
+  }
+
+  // ---------------------------------------------------------------- curva
+  function curva(el) {
+    el.replaceChildren();
+    const met = st.metrica === 'incidencia' ? 'incidencia' : 'provaveis';
+    const d = B.semanal.filter((r) => r.agravo === st.agravo && r.municipio === st.municipio);
+    const anos = [...new Set(d.map((r) => r.ano))].filter((a) => a <= st.ano && a >= st.ano - 2).sort();
+    const dd = d.filter((r) => anos.includes(r.ano));
+    if (!dd.length) return vazio(el, 'Sem dados para esta seleção.');
+    const W = Math.max(280, el.clientWidth), H = 320;
+    const svg = novoSvg(el, W, H);
+    const y = d3.scaleLinear([0, (d3.max(dd, (r) => r[met]) || 1) * 1.08], [H - 30, 14]).nice();
+    const fy = met === 'incidencia' ? f1 : fInt;
+    const ticks = y.ticks(5);
+    const ml = Math.ceil(medir(svg, ticks.map(fy))) + 12, mr = 46;
+    const x = d3.scaleLinear([1, 53], [ml, W - mr]);
+    if (anos.includes(EXT.ano_atual)) {
+      const x0 = x(EXT.se_consolidacao_inicio - 0.5), x1 = x(Math.min(53, EXT.se_atual + 0.5));
+      svg.append('rect').attr('x', x0).attr('y', 10).attr('width', Math.max(2, x1 - x0)).attr('height', H - 40).attr('fill', 'var(--grid)');
+    }
+    const gy = svg.append('g').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).tickValues(ticks).tickFormat(fy).tickSize(-(W - ml - mr)));
+    estiloEixo(gy); gy.select('.domain').remove();
+    const ps = passoSE(W - ml - mr, 53, medir(svg, ['SE 53']) + 18);
+    estiloEixo(svg.append('g').attr('transform', `translate(0,${H - 30})`).call(d3.axisBottom(x).tickValues(d3.range(ps, 54, ps)).tickFormat((v) => 'SE ' + v)));
+    const cor = (a) => a === st.ano ? AG[st.agravo] : 'var(--muted)';
+    const fins = [];
+    anos.filter((a) => a !== st.ano).concat(anos.includes(st.ano) ? [st.ano] : []).forEach((a, i) => {
+      const s = dd.filter((r) => r.ano === a).sort((p, q) => p.se - q.se);
+      if (a === st.ano) {
+        const id = 'grad' + Math.round(Math.random() * 1e9);
+        const g = svg.append('defs').append('linearGradient').attr('id', id).attr('x1', 0).attr('x2', 0).attr('y1', 0).attr('y2', 1);
+        [[0, .28], [.5, .08], [1, 0]].forEach(([o, op]) => g.append('stop').attr('offset', o).attr('stop-color', AG[st.agravo]).attr('stop-opacity', op));
+        svg.append('path').datum(s).attr('fill', `url(#${id})`).attr('d', d3.area().x((r) => x(r.se)).y0(y(0)).y1((r) => y(r[met])));
+      }
+      svg.append('path').datum(s).attr('fill', 'none').attr('stroke', cor(a)).attr('stroke-width', a === st.ano ? 2.6 : 1.5).attr('stroke-dasharray', a === st.ano || i > 0 ? null : '4 3').attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round').attr('d', d3.line().x((r) => x(r.se)).y((r) => y(r[met])));
+      const u = s[s.length - 1]; fins.push({ a, x: x(u.se), y: y(u[met]) });
+    });
+    fins.sort((p, q) => p.y - q.y); for (let i = 1; i < fins.length; i++) if (fins[i].y - fins[i - 1].y < 14) fins[i].y = fins[i - 1].y + 14;
+    fins.forEach((f) => svg.append('text').attr('x', Math.min(f.x + 6, W - mr + 6)).attr('y', f.y + 4).attr('fill', cor(f.a)).style('font-size', '12px').style('font-weight', f.a === st.ano ? 700 : 400).text(String(f.a)));
+    const dica = novaDica(el);
+    const regua = svg.append('line').attr('y1', 10).attr('y2', H - 30).attr('stroke', 'var(--muted)').attr('opacity', 0);
+    const pts = svg.append('g');
+    svg.append('rect').attr('x', ml).attr('width', W - ml - mr).attr('height', H - 30).attr('fill', 'transparent')
+      .on('pointermove', (ev) => {
+        const se = Math.max(1, Math.min(53, Math.round(x.invert(d3.pointer(ev)[0]))));
+        const v = anos.map((a) => dd.find((r) => r.ano === a && r.se === se)).filter(Boolean).sort((p, q) => q.ano - p.ano);
+        if (!v.length) return;
+        regua.attr('x1', x(se)).attr('x2', x(se)).attr('opacity', .6);
+        pts.selectAll('circle').data(v).join('circle').attr('cx', x(se)).attr('cy', (r) => y(r[met])).attr('r', 3.5).attr('fill', (r) => r.ano === st.ano ? AG[st.agravo] : corMuted());
+        mostraDica(el, dica, ev, 'SE ' + se, v.map((r) => [r.ano === st.ano ? AG[st.agravo] : corMuted(), `${r.ano} (início ${fDia(r.inicio_se)}): ${fy(r[met])}${met === 'incidencia' ? ' por 100 mil' : ' casos'}${r.em_consolidacao ? ', em consolidação' : ''}`]));
+      })
+      .on('pointerleave', () => { escondeDica(dica); regua.attr('opacity', 0); pts.selectAll('circle').remove(); });
+  }
+
+  // ---------------------------------------------------------------- mapa
+  function mapa(el) {
+    el.replaceChildren();
+    const geo = JSON.parse(JSON.stringify(DADOS.mapa));
+    geo.features.forEach((f) => { if (d3.geoArea(f) > 2 * Math.PI) { if (f.geometry.type === 'Polygon') f.geometry.coordinates.forEach((r) => r.reverse()); else f.geometry.coordinates.forEach((p) => p.forEach((r) => r.reverse())); } });
+    const porM = new Map(B.resumo.filter((r) => r.agravo === st.agravo && r.ano === st.ano).map((r) => [r.municipio, r]));
+    const W = Math.max(280, el.clientWidth), H = Math.round(Math.max(300, Math.min(420, W * 0.7)));
+    const svg = novoSvg(el, W, H);
+    const path = d3.geoPath(d3.geoMercator().fitExtent([[10, 10], [W - 10, H - 10]], geo));
+    const dica = novaDica(el);
+    svg.append('g').selectAll('path').data(geo.features).join('path').attr('d', path)
+      .attr('fill', (f) => { const r = porM.get(f.properties.municipio); return r ? CL[r.classe_incidencia] : 'var(--grid)'; })
+      .attr('fill-opacity', (f) => (st.municipio === REG || st.municipio === f.properties.municipio) ? .9 : .35)
+      .attr('stroke', (f) => st.municipio === f.properties.municipio ? 'var(--fg)' : 'var(--panel)')
+      .attr('stroke-width', (f) => st.municipio === f.properties.municipio ? 2.5 : 1.3).style('cursor', 'pointer')
+      .on('click', (ev, f) => set({ municipio: st.municipio === f.properties.municipio ? REG : f.properties.municipio }))
+      .on('pointermove', (ev, f) => { const r = porM.get(f.properties.municipio); if (!r) return; mostraDica(el, dica, ev, f.properties.municipio, [[CL[r.classe_incidencia], `Incidência ${f1(r.incidencia)} por 100 mil (${r.classe_incidencia.toLowerCase()})`], [null, `${fInt(r.provaveis)} prováveis, ${fInt(r.confirmados)} confirmados`], [null, `População ${fInt(r.populacao)}`]]); })
+      .on('pointerleave', () => escondeDica(dica));
+    const gl = svg.append('g').style('pointer-events', 'none');
+    const nos = geo.features.map((f) => ({ f, c: path.centroid(f), r: porM.get(f.properties.municipio) })).sort((a, b) => a.c[1] - b.c[1]).map((l) => {
+      const t = gl.append('text').attr('x', l.c[0]).attr('y', l.c[1]).attr('text-anchor', 'middle').style('font-size', '12px').attr('fill', 'var(--fg)').attr('paint-order', 'stroke').attr('stroke', 'var(--panel)').attr('stroke-width', 3);
+      t.append('tspan').attr('x', l.c[0]).style('font-weight', 700).text(l.f.properties.municipio === 'Santa Maria da Boa Vista' ? 'Sta. M. B. Vista' : l.f.properties.municipio);
+      if (l.r) t.append('tspan').attr('x', l.c[0]).attr('dy', '1.2em').text(f1(l.r.incidencia));
+      return t;
+    });
+    const bb = (t) => t.node().getBBox();
+    const cruza = (a, b) => a.x < b.x + b.width + 4 && b.x < a.x + a.width + 4 && a.y < b.y + b.height + 2 && b.y < a.y + a.height + 2;
+    for (let it = 0; it < 40; it++) { let m = false; for (let i = 0; i < nos.length; i++) for (let j = 0; j < i; j++) { const a = bb(nos[j]), b = bb(nos[i]); if (cruza(a, b)) { nos[i].attr('y', +nos[i].attr('y') + (a.y + a.height + 3 - b.y)); m = true; } } if (!m) break; }
+    nos.forEach((t) => { const b = bb(t); if (b.y + b.height > H - 2) t.attr('y', +t.attr('y') - (b.y + b.height - H + 2)); });
+  }
+
+  // ---------------------------------------------------------------- tabelas
+  const selo = (txt, cor) => { const s = document.createElement('span'); s.className = 'selo'; s.style.background = cor || '#7c8798'; s.textContent = txt; return s; };
+  function preencher(tb, linhas, cls, aoClicar) {
+    tb.replaceChildren();
+    linhas.forEach((cells, i) => {
+      const tr = document.createElement('tr'); if (cls[i]) tr.className = cls[i];
+      cells.forEach((c) => { const td = document.createElement('td'); if (c instanceof Node) td.appendChild(c); else td.textContent = c; tr.appendChild(td); });
+      if (aoClicar) tr.onclick = () => aoClicar(i);
+      tb.appendChild(tr);
+    });
+  }
+  const linhasMun = () => { const d = B.resumo.filter((r) => r.agravo === st.agravo && r.ano === st.ano); return d.filter((r) => r.municipio !== REG).sort((a, b) => b.incidencia - a.incidencia).concat(d.filter((r) => r.municipio === REG)); };
+  function tabMun() {
+    const d = linhasMun();
+    preencher($('#t-mun'), d.map((r) => [r.municipio, fInt(r.populacao), fInt(r.notificados), fInt(r.provaveis), f1(r.incidencia), selo(r.classe_incidencia, CL[r.classe_incidencia]), fInt(r.confirmados), r.pct_descartados === null ? '—' : f1(r.pct_descartados) + '%', fInt(r.hospitalizados), fInt(r.obitos)]),
+      d.map((r) => r.municipio === REG ? 'tot' : r.municipio === st.municipio ? 'sel' : ''), (i) => set({ municipio: st.municipio === d[i].municipio ? REG : d[i].municipio }));
+  }
+  const linhasSit = () => { const d = B.situacao_atual.filter((r) => r.agravo === st.agravo); return d.filter((r) => r.municipio !== REG).sort((a, b) => b.semanas_consecutivas_acima_ano_anterior - a.semanas_consecutivas_acima_ano_anterior || b.incidencia_4se - a.incidencia_4se).concat(d.filter((r) => r.municipio === REG)); };
+  function tabSit() {
+    const d = linhasSit();
+    preencher($('#t-sit'), d.map((r) => [r.municipio, fInt(r.provaveis_4se), fInt(r.provaveis_4se_ano_anterior), r.variacao_pct === null ? '—' : fDelta(r.variacao_pct), f1(r.incidencia_4se), fInt(r.semanas_consecutivas_acima_ano_anterior), f1(r.incidencia_ano_atual), fInt(r.semanas_acima_limite_4se), selo(r.posicao_canal, CANAL[r.posicao_canal]), selo(r.sinalizacao, SIN[r.sinalizacao])]),
+      d.map((r) => r.municipio === REG ? 'tot' : r.municipio === st.municipio ? 'sel' : ''), (i) => set({ municipio: d[i].municipio }));
+  }
+  const linhasQual = () => { const d = B.qualidade.filter((r) => r.agravo === st.agravo && r.ano === st.ano); return d.filter((r) => r.municipio !== REG).sort((a, b) => a.municipio.localeCompare(b.municipio, 'pt-BR')).concat(d.filter((r) => r.municipio === REG)); };
+  function tabQual() {
+    const d = linhasQual();
+    preencher($('#t-qual'), d.map((r) => [r.municipio, fInt(r.notificados), r.pct_encerramento_oportuno === null ? '—' : f1(r.pct_encerramento_oportuno) + '%', fInt(r.abertos), fInt(r.inconclusivos), r.pct_raca_ignorada === null ? '—' : f1(r.pct_raca_ignorada) + '%', fInt(r.data_sintomas_inconsistente), fInt(r.idade_inconsistente), fInt(r.duplicidades_removidas)]),
+      d.map((r) => r.municipio === REG ? 'tot' : ''), null);
+  }
+
+  // ---------------------------------------------------------------- situação: diagrama e calor
+  function diagrama(el) {
+    el.replaceChildren();
+    const d = B.diagrama.filter((r) => r.agravo === st.agravo && r.municipio === st.municipio && r.variante === st.referencia).sort((a, b) => a.se - b.se);
+    $('#d-ref').textContent = d.length ? d[0].anos_referencia : '—';
+    $('#d-exc').textContent = d.length ? d[0].anos_excluidos : '—';
+    if (!d.length) return vazio(el, 'Sem dados para esta seleção.');
+    const W = Math.max(280, el.clientWidth), H = 320;
+    const svg = novoSvg(el, W, H);
+    const y = d3.scaleLinear([0, (d3.max(d, (r) => Math.max(r.limite_superior, r.incidencia_ano_atual || 0)) || 1) * 1.08], [H - 30, 14]).nice();
+    const ticks = y.ticks(5), ml = Math.ceil(medir(svg, ticks.map(f1))) + 12, mr = 16;
+    const x = d3.scaleLinear([1, 52], [ml, W - mr]);
+    const x0 = x(EXT.se_consolidacao_inicio - 0.5), x1 = x(Math.min(52, EXT.se_atual + 0.5));
+    if (x1 > x0) svg.append('rect').attr('x', x0).attr('y', 10).attr('width', x1 - x0).attr('height', H - 40).attr('fill', 'var(--grid)');
+    const gy = svg.append('g').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).tickValues(ticks).tickFormat(f1).tickSize(-(W - ml - mr)));
+    estiloEixo(gy); gy.select('.domain').remove();
+    const ps = passoSE(W - ml - mr, 52, medir(svg, ['SE 52']) + 18);
+    estiloEixo(svg.append('g').attr('transform', `translate(0,${H - 30})`).call(d3.axisBottom(x).tickValues(d3.range(ps, 53, ps)).tickFormat((v) => 'SE ' + v)));
+    svg.append('path').datum(d).attr('fill', '#f0a500').attr('fill-opacity', .24).attr('d', d3.area().x((r) => x(r.se)).y0((r) => y(r.limite_inferior)).y1((r) => y(r.limite_superior)));
+    svg.append('path').datum(d).attr('fill', 'none').attr('stroke', '#d7262b').attr('stroke-width', 1.5).attr('d', d3.line().x((r) => x(r.se)).y((r) => y(r.limite_superior)));
+    svg.append('path').datum(d).attr('fill', 'none').attr('stroke', 'var(--muted)').attr('stroke-width', 1.5).attr('stroke-dasharray', '5 4').attr('d', d3.line().x((r) => x(r.se)).y((r) => y(r.media)));
+    const at = d.filter((r) => r.incidencia_ano_atual !== null);
+    svg.append('path').datum(at).attr('fill', 'none').attr('stroke', AG[st.agravo]).attr('stroke-width', 2.6).attr('stroke-linejoin', 'round').attr('d', d3.line().x((r) => x(r.se)).y((r) => y(r.incidencia_ano_atual)));
+    svg.append('g').selectAll('circle').data(at.filter((r) => r.incidencia_ano_atual > r.limite_superior)).join('circle').attr('cx', (r) => x(r.se)).attr('cy', (r) => y(r.incidencia_ano_atual)).attr('r', 3.3).attr('fill', '#d7262b').attr('stroke', 'var(--panel)');
+    const dica = novaDica(el);
+    const regua = svg.append('line').attr('y1', 10).attr('y2', H - 30).attr('stroke', 'var(--muted)').attr('opacity', 0);
+    svg.append('rect').attr('x', ml).attr('width', W - ml - mr).attr('height', H - 30).attr('fill', 'transparent')
+      .on('pointermove', (ev) => {
+        const se = Math.max(1, Math.min(52, Math.round(x.invert(d3.pointer(ev)[0])))); const r = d.find((q) => q.se === se); if (!r) return;
+        regua.attr('x1', x(se)).attr('x2', x(se)).attr('opacity', .6);
+        const l = [['#d7262b', `Limite superior: ${f1(r.limite_superior)}`], [null, `Média: ${f1(r.media)}`]];
+        if (r.incidencia_ano_atual !== null) l.unshift([AG[st.agravo], `${EXT.ano_atual}: ${f1(r.incidencia_ano_atual)} por 100 mil${r.em_consolidacao ? ', em consolidação' : ''}`]);
+        mostraDica(el, dica, ev, 'SE ' + se, l);
+      })
+      .on('pointerleave', () => { escondeDica(dica); regua.attr('opacity', 0); });
+  }
+  function calor(el) {
+    el.replaceChildren();
+    const d = B.semanal.filter((r) => r.agravo === st.agravo && r.ano === st.ano);
+    if (!d.length) return vazio(el, 'Sem dados para esta seleção.');
+    const muns = [...new Set(d.map((r) => r.municipio))].filter((m) => m !== REG).sort((a, b) => a.localeCompare(b, 'pt-BR')).concat([REG]);
+    const nse = d3.max(d, (r) => r.se);
+    const W = Math.max(280, el.clientWidth), rowH = 26, H = 6 + muns.length * rowH + 30;
+    const svg = novoSvg(el, W, H);
+    const ml = Math.ceil(medir(svg, muns)) + 12;
+    const x = d3.scaleBand(d3.range(1, nse + 1), [ml, W - 6]).paddingInner(.08);
+    const yb = d3.scaleBand(muns, [6, 6 + muns.length * rowH]).paddingInner(.12);
+    const vmax = d3.max(d.filter((r) => r.municipio !== REG), (r) => r.incidencia) || 1;
+    const cor = d3.scaleSequentialSqrt([0, vmax], d3.interpolateYlOrRd);
+    const dica = novaDica(el);
+    svg.append('g').selectAll('rect').data(d).join('rect').attr('x', (r) => x(r.se)).attr('y', (r) => yb(r.municipio)).attr('width', x.bandwidth()).attr('height', yb.bandwidth()).attr('rx', Math.min(3, x.bandwidth() / 3))
+      .attr('fill', (r) => r.provaveis === 0 ? 'var(--grid)' : cor(Math.min(r.incidencia, vmax))).attr('opacity', (r) => r.em_consolidacao ? .55 : 1)
+      .on('pointermove', (ev, r) => mostraDica(el, dica, ev, `${r.municipio}, SE ${r.se} (início ${fDia(r.inicio_se)})`, [[null, `${fInt(r.provaveis)} prováveis, ${f1(r.incidencia)} por 100 mil`], [null, `${fInt(r.confirmados)} confirmados${r.em_consolidacao ? ', em consolidação' : ''}`]]))
+      .on('pointerleave', () => escondeDica(dica));
+    svg.append('g').selectAll('text').data(muns).join('text').attr('x', ml - 8).attr('y', (m) => yb(m) + yb.bandwidth() / 2 + 4).attr('text-anchor', 'end').style('font-size', '12px').style('font-weight', (m) => m === REG ? 700 : 400).attr('fill', 'var(--fg)').text((m) => m);
+    const ps = [2, 4, 5, 8, 10, 13, 26].find((k) => x.step() * k >= medir(svg, ['SE 53']) + 18) || 26;
+    const gx = svg.append('g').attr('transform', `translate(0,${6 + muns.length * rowH + 2})`).call(d3.axisBottom(x).tickValues(d3.range(ps, nse + 1, ps)).tickFormat((v) => 'SE ' + v).tickSize(3));
+    estiloEixo(gx); gx.select('.domain').remove();
+  }
+
+  // ---------------------------------------------------------------- perfil e gravidade
+  function barrasH(el, dados, opts) {
+    el.replaceChildren();
+    if (!dados.length) return vazio(el, 'Sem dados para esta seleção.');
+    const W = Math.max(260, el.clientWidth), H = Math.max(dados.length * 28 + 10, 60);
+    const svg = novoSvg(el, W, H);
+    const lw = Math.ceil(medir(svg, dados.map((r) => r.rotulo))) + 12, vw = Math.ceil(medir(svg, dados.map((r) => fInt(r.valor)))) + 10;
+    const x = d3.scaleLinear([0, d3.max(dados, (r) => r.valor) || 1], [lw, W - vw]);
+    const y = d3.scaleBand(dados.map((r) => r.rotulo), [4, H - 6]).paddingInner(.22);
+    const dica = novaDica(el);
+    svg.selectAll('.b').data(dados).join('rect').attr('x', lw).attr('y', (r) => y(r.rotulo)).attr('height', y.bandwidth()).attr('width', (r) => Math.max(r.valor ? 2 : 0, x(r.valor) - lw)).attr('rx', 3).attr('fill', (r) => r.cor || opts.cor)
+      .on('pointermove', (ev, r) => mostraDica(el, dica, ev, r.rotulo, [[r.cor || opts.cor, `${fInt(r.valor)} ${opts.unid}`]])).on('pointerleave', () => escondeDica(dica));
+    svg.selectAll('.t').data(dados).join('text').attr('x', lw - 8).attr('y', (r) => y(r.rotulo) + y.bandwidth() / 2 + 4).attr('text-anchor', 'end').style('font-size', '12px').attr('fill', 'var(--fg)').text((r) => r.rotulo);
+    svg.selectAll('.v').data(dados).join('text').attr('x', (r) => x(r.valor) + 5).attr('y', (r) => y(r.rotulo) + y.bandwidth() / 2 + 4).style('font-size', '12px').attr('fill', 'var(--muted)').text((r) => fInt(r.valor));
+  }
+  const perfilDe = (dim) => B.perfil.filter((r) => r.agravo === st.agravo && r.ano === st.ano && r.municipio === st.municipio && r.dimensao === dim).sort((a, b) => a.ordem - b.ordem);
+  function piramide(el) {
+    el.replaceChildren();
+    const d = perfilDe('Faixa etária').reverse();
+    if (!d.length) return vazio(el, 'Sem dados para esta seleção.');
+    const W = Math.max(280, el.clientWidth), H = d.length * 25 + 30;
+    const svg = novoSvg(el, W, H);
+    const lw = Math.ceil(medir(svg, d.map((r) => r.categoria))) + 16, cx = W / 2, half = (W - lw) / 2 - 34;
+    const s = d3.scaleLinear([0, d3.max(d, (r) => Math.max(r.feminino, r.masculino)) || 1], [0, half]);
+    const y = d3.scaleBand(d.map((r) => r.categoria), [4, H - 26]).paddingInner(.18);
+    const dica = novaDica(el);
+    const hv = (ev, r) => mostraDica(el, dica, ev, 'Faixa ' + r.categoria, [['#c2185b', `Feminino: ${fInt(r.feminino)}`], ['#1660c9', `Masculino: ${fInt(r.masculino)}`], [null, `Total: ${fInt(r.provaveis)} prováveis`]]);
+    svg.selectAll('.f').data(d).join('rect').attr('x', (r) => cx - lw / 2 - s(r.feminino)).attr('y', (r) => y(r.categoria)).attr('width', (r) => s(r.feminino)).attr('height', y.bandwidth()).attr('rx', 3).attr('fill', '#c2185b').on('pointermove', hv).on('pointerleave', () => escondeDica(dica));
+    svg.selectAll('.m').data(d).join('rect').attr('x', cx + lw / 2).attr('y', (r) => y(r.categoria)).attr('width', (r) => s(r.masculino)).attr('height', y.bandwidth()).attr('rx', 3).attr('fill', '#1660c9').on('pointermove', hv).on('pointerleave', () => escondeDica(dica));
+    svg.selectAll('.l').data(d).join('text').attr('x', cx).attr('y', (r) => y(r.categoria) + y.bandwidth() / 2 + 4).attr('text-anchor', 'middle').style('font-size', '12px').attr('fill', 'var(--fg)').text((r) => r.categoria);
+    svg.selectAll('.vf').data(d).join('text').attr('x', (r) => cx - lw / 2 - s(r.feminino) - 4).attr('y', (r) => y(r.categoria) + y.bandwidth() / 2 + 4).attr('text-anchor', 'end').style('font-size', '12px').attr('fill', 'var(--muted)').text((r) => r.feminino ? fInt(r.feminino) : '');
+    svg.selectAll('.vm').data(d).join('text').attr('x', (r) => cx + lw / 2 + s(r.masculino) + 4).attr('y', (r) => y(r.categoria) + y.bandwidth() / 2 + 4).style('font-size', '12px').attr('fill', 'var(--muted)').text((r) => r.masculino ? fInt(r.masculino) : '');
+  }
+  function sorotipos(el) {
+    el.replaceChildren();
+    const d0 = B.classificacao_laboratorio.filter((r) => r.grupo === 'Sorotipo' && r.agravo === 'Dengue' && r.municipio === st.municipio);
+    const anos = [...new Set(d0.filter((r) => r.n > 0).map((r) => r.ano))].sort();
+    if (!anos.length) return vazio(el, 'Nenhum sorotipo identificado para este município na série.');
+    const d = d0.filter((r) => anos.includes(r.ano)), tipos = [...new Set(d.map((r) => r.categoria))].sort();
+    const W = Math.max(260, el.clientWidth), H = 260;
+    const svg = novoSvg(el, W, H);
+    const y = d3.scaleLinear([0, (d3.max(d, (r) => r.n) || 1) * 1.12], [H - 52, 10]).nice();
+    const ml = Math.ceil(medir(svg, y.ticks(4).map(fInt))) + 12;
+    const x0 = d3.scaleBand(anos, [ml, W - 8]).paddingInner(.25).paddingOuter(.1), x1 = d3.scaleBand(tipos, [0, x0.bandwidth()]).paddingInner(.12);
+    const gy = svg.append('g').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(fInt).tickSize(-(W - ml - 8)));
+    estiloEixo(gy); gy.select('.domain').remove();
+    estiloEixo(svg.append('g').attr('transform', `translate(0,${H - 52})`).call(d3.axisBottom(x0).tickSize(0).tickPadding(8)));
+    const dica = novaDica(el);
+    svg.append('g').selectAll('rect').data(d).join('rect').attr('x', (r) => x0(r.ano) + x1(r.categoria)).attr('width', x1.bandwidth()).attr('y', (r) => y(r.n)).attr('height', (r) => y(0) - y(r.n)).attr('rx', 3).attr('fill', (r) => SOROC[r.categoria])
+      .on('pointermove', (ev, r) => mostraDica(el, dica, ev, String(r.ano), [[SOROC[r.categoria], `${r.categoria}: ${fInt(r.n)}`]])).on('pointerleave', () => escondeDica(dica));
+    if (x1.bandwidth() >= 14) svg.append('g').selectAll('text').data(d.filter((r) => r.n > 0)).join('text').attr('x', (r) => x0(r.ano) + x1(r.categoria) + x1.bandwidth() / 2).attr('y', (r) => y(r.n) - 4).attr('text-anchor', 'middle').style('font-size', '11px').attr('fill', 'var(--muted)').text((r) => fInt(r.n));
+    const lg = svg.append('g').attr('transform', `translate(${ml},${H - 16})`); let lx = 0;
+    tipos.forEach((t) => { lg.append('rect').attr('x', lx).attr('y', -9).attr('width', 10).attr('height', 10).attr('rx', 2).attr('fill', SOROC[t]); const tx = lg.append('text').attr('x', lx + 14).attr('y', 0).style('font-size', '12px').attr('fill', 'var(--muted)').text(t); lx += 28 + tx.node().getComputedTextLength(); });
+  }
+  function fora(el) {
+    el.replaceChildren();
+    const d = B.atendidos_fora.filter((r) => r.agravo === st.agravo && r.ano === st.ano);
+    if (!d.length) return vazio(el, 'Nenhuma ficha de residente de fora da região neste ano e agravo.');
+    const muns = [...new Set(d.map((r) => r.municipio_notificacao))], res = [...new Set(d.map((r) => r.residencia))].sort();
+    const W = Math.max(260, el.clientWidth), H = muns.length * 30 + 40;
+    const svg = novoSvg(el, W, H);
+    const lw = Math.ceil(medir(svg, muns)) + 12;
+    const pilha = muns.flatMap((m) => { let a = 0; return res.map((rr) => { const r = d.find((q) => q.municipio_notificacao === m && q.residencia === rr); const v = r ? r.notificados : 0; const s = { m, rr, x0: a, x1: a + v, v }; a += v; return s; }); });
+    const x = d3.scaleLinear([0, d3.max(pilha, (s) => s.x1) || 1], [lw, W - 40]), y = d3.scaleBand(muns, [4, H - 34]).paddingInner(.25);
+    const cores = Object.fromEntries(res.map((r, i) => [r, SERIE[i % SERIE.length]]));
+    const dica = novaDica(el);
+    svg.append('g').selectAll('rect').data(pilha.filter((s) => s.v > 0)).join('rect').attr('x', (s) => x(s.x0)).attr('width', (s) => Math.max(1, x(s.x1) - x(s.x0))).attr('y', (s) => y(s.m)).attr('height', y.bandwidth()).attr('fill', (s) => cores[s.rr])
+      .on('pointermove', (ev, s) => mostraDica(el, dica, ev, 'Notificados em ' + s.m, [[cores[s.rr], `Residentes em ${s.rr}: ${fInt(s.v)}`]])).on('pointerleave', () => escondeDica(dica));
+    svg.append('g').selectAll('text').data(muns).join('text').attr('x', lw - 8).attr('y', (m) => y(m) + y.bandwidth() / 2 + 4).attr('text-anchor', 'end').style('font-size', '12px').attr('fill', 'var(--fg)').text((m) => m);
+    const lg = svg.append('g').attr('transform', `translate(${lw},${H - 12})`); let lx = 0, ly = 0;
+    res.forEach((t) => { const g = lg.append('g'); g.append('rect').attr('y', -9).attr('width', 10).attr('height', 10).attr('rx', 2).attr('fill', cores[t]); const tx = g.append('text').attr('x', 14).style('font-size', '12px').attr('fill', 'var(--muted)').text(t); const w = 28 + tx.node().getComputedTextLength(); if (lx + w > W - lw && lx > 0) { lx = 0; ly += 16; } g.attr('transform', `translate(${lx},${ly})`); lx += w; });
+    if (ly) svg.attr('viewBox', `0 0 ${W} ${H + ly}`);
+  }
+
+  // ---------------------------------------------------------------- desenho geral
+  function desenhar() {
+    document.documentElement.style.setProperty('--ag', AG[st.agravo] || '#d7262b');
+    selAg.value = st.agravo; selAno.value = String(st.ano); selMun.value = st.municipio;
+    $$('[data-metrica]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.metrica === st.metrica)));
+    $$('[data-ref]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ref === st.referencia)));
+    $$('.aba').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.aba === aba)));
+    $$('.pag').forEach((s) => { s.hidden = s.id !== aba; });
+    $$('.so-dengue').forEach((e) => { e.hidden = st.agravo !== 'Dengue'; });
+    $$('.so-chik').forEach((e) => { e.hidden = st.agravo !== 'Chikungunya'; });
+    $$('.so-zika').forEach((e) => { e.hidden = st.agravo !== 'Zika'; });
+    $$('.nao-zika').forEach((e) => { e.hidden = st.agravo === 'Zika'; });
+    numeros();
+    if (aba === 'visao-geral') { curva($('#g-curva')); mapa($('#g-mapa')); tabMun(); }
+    if (aba === 'situacao-atual') { tabSit(); diagrama($('#g-diag')); calor($('#g-calor')); }
+    if (aba === 'perfil') { piramide($('#g-piramide')); barrasH($('#g-raca'), perfilDe('Raça/cor').map((r) => ({ rotulo: r.categoria, valor: r.provaveis })), { cor: AG[st.agravo], unid: 'casos prováveis' }); barrasH($('#g-gest'), perfilDe('Gestante').map((r) => ({ rotulo: r.categoria, valor: r.provaveis })), { cor: '#c2185b', unid: 'gestantes' }); }
+    if (aba === 'gravidade') { barrasH($('#g-classif'), B.classificacao_laboratorio.filter((r) => r.grupo === 'Classificação' && r.agravo === st.agravo && r.ano === st.ano && r.municipio === st.municipio).sort((a, b) => a.ordem - b.ordem).map((r) => ({ rotulo: r.categoria, valor: r.n, cor: CLS_COR[r.categoria] })), { cor: '#888', unid: 'fichas' }); if (st.agravo === 'Dengue') sorotipos($('#g-soro')); }
+    if (aba === 'qualidade') { tabQual(); fora($('#g-fora')); }
+  }
+  let largura = 0, tmr = null;
+  new ResizeObserver(() => { const w = $('.arb').clientWidth; if (Math.abs(w - largura) < 4) return; largura = w; clearTimeout(tmr); tmr = setTimeout(desenhar, 120); }).observe($('.arb'));
+  desenhar();
+
+  // ---------------------------------------------------------------- toast
+  const toast = (txt) => { const t = $('#toast'); t.textContent = txt; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 6000); };
+
+  // ---------------------------------------------------------------- baixar tabelas (CSV)
+  const csv = (cab, linhas) => '\ufeff' + [cab].concat(linhas).map((l) => l.map((v) => { const s = v === null || v === undefined ? '' : typeof v === 'number' ? String(v).replace('.', ',') : String(v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(';')).join('\r\n');
+  const TABELAS = {
+    municipios: () => ({ nome: `indicadores_${st.agravo}_${st.ano}.csv`, cab: ['Município', 'População', 'Notificados', 'Prováveis', 'Incidência', 'Classe', 'Confirmados', '% descartados', 'Hospitalizados', 'Óbitos'], linhas: linhasMun().map((r) => [r.municipio, r.populacao, r.notificados, r.provaveis, r.incidencia, r.classe_incidencia, r.confirmados, r.pct_descartados, r.hospitalizados, r.obitos]) }),
+    situacao: () => ({ nome: `sinalizacao_${st.agravo}_${EXT.ano_atual}_SE${EXT.se_ref_inicio}-${EXT.se_ref_fim}.csv`, cab: ['Município', 'Prováveis 4 SE', 'Mesmas SE do ano anterior', 'Variação %', 'Incidência 4 SE', 'Semanas seguidas acima do ano anterior', 'Incidência acumulada no ano', 'Semanas acima do limite (4 SE)', 'Diagrama de controle', 'Sinalização'], linhas: linhasSit().map((r) => [r.municipio, r.provaveis_4se, r.provaveis_4se_ano_anterior, r.variacao_pct, r.incidencia_4se, r.semanas_consecutivas_acima_ano_anterior, r.incidencia_ano_atual, r.semanas_acima_limite_4se, r.posicao_canal, r.sinalizacao]) }),
+    qualidade: () => ({ nome: `qualidade_${st.agravo}_${st.ano}.csv`, cab: ['Município', 'Notificados', '% encerramento oportuno', 'Fichas em aberto', 'Inconclusivos', '% raça/cor ignorada', 'Data de sintomas inconsistente', 'Idade inconsistente', 'Duplicidades removidas'], linhas: linhasQual().map((r) => [r.municipio, r.notificados, r.pct_encerramento_oportuno, r.abertos, r.inconclusivos, r.pct_raca_ignorada, r.data_sintomas_inconsistente, r.idade_inconsistente, r.duplicidades_removidas]) }),
+  };
+  // fora do Claude (GitHub Pages): download normal do navegador
+  const FORA_CLAUDE = !window.claude;
+  const baixarArquivo = (nome, conteudo, tipo) => {
+    const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
+    const a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+  if (FORA_CLAUDE) {
+    $$('.baixar').forEach((b) => { b.hidden = false; b.onclick = () => { const t = TABELAS[b.dataset.tabela](); baixarArquivo(t.nome, csv(t.cab, t.linhas), 'text/csv;charset=utf-8'); }; });
+    if (/github\.io$/i.test(location.hostname)) { const v = $('#voltar-portal'); if (v) v.hidden = false; }
+  }
+  (async () => {
+    const dl = window.claude ? await window.claude.use('downloads') : null;
+    if (!dl) return;
+    $$('.baixar').forEach((b) => {
+      b.hidden = false;
+      b.onclick = async () => {
+        const t = TABELAS[b.dataset.tabela]();
+        try { await dl.save({ filename: t.nome, data: csv(t.cab, t.linhas) }); }
+        catch (e) { if (e && e.code === 'unavailable') { $$('.baixar').forEach((x) => { x.hidden = true; }); } else if (e && e.code !== 'declined') toast('Não foi possível baixar a tabela agora.'); }
+      };
+    });
+  })();
+
+})();
+
+</script>
+</body>
+</html>
