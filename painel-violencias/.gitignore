@@ -1,0 +1,6 @@
+# bases nominais e planilhas restritas nunca entram no repositório
+*.DBF
+*.dbf
+*.pkl
+*.xlsx
+__pycache__/

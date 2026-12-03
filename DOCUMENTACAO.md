@@ -88,6 +88,7 @@ Depois de editar, envie o `index.html` para a branch `main` do repositório. O G
 ## 6. Histórico de alterações
 
 ### 03/12/2026
+- **Painel de Violência (VIVA) atualizado** com a base do Sinan Net de 2026 até 01/12/2026 (4.966 fichas; 2.290 casos de violência de residentes, 750 deles autoprovocados, e 1.738 quedas e acidentes). Só o ano de 2026 foi trocado: 2015 a 2025 ficaram iguais e "Todos os anos" passou a 21.033 casos. O **alerta de reincidência** continua com a data de 12/10/2026, porque precisa do histórico nominal de todos os anos; a aba avisa isso. Scripts de cálculo guardados em `painel-violencias/scripts/`. Detalhes em [painel-violencias/LEIAME.md](painel-violencias/LEIAME.md).
 - **Painel de ATT atualizado** com a base do SINATT de 2026 exportada em 03/12/2026 (5.346 notificações no total, 3.750 com ocorrência nos 7 municípios da VIII GERES, 3.762 residentes). Os atendimentos se concentram de janeiro a maio; de junho em diante há só registros isolados. Mesmo cálculo do botão de atualização do painel, só o ano de 2026 foi trocado.
 - **Painel de Situação de Saúde atualizado** com as bases do SIM e do SINASC de 2026 exportadas em 03/12/2026 (óbitos até 01/12 e nascimentos até 27/11/2026). Rótulos do Campo 37 corrigidos pelo dicionário do SIM e scripts de cálculo guardados em `painel-situacao-saude/scripts/`. Detalhes em [painel-situacao-saude/LEIAME.md](painel-situacao-saude/LEIAME.md).
 
