@@ -88,6 +88,7 @@ Depois de editar, envie o `index.html` para a branch `main` do repositório. O G
 ## 6. Histórico de alterações
 
 ### 03/12/2026
+- **Painel de ATT atualizado** com a base do SINATT de 2026 exportada em 03/12/2026 (5.346 notificações no total, 3.750 com ocorrência nos 7 municípios da VIII GERES, 3.762 residentes). Os atendimentos se concentram de janeiro a maio; de junho em diante há só registros isolados. Mesmo cálculo do botão de atualização do painel, só o ano de 2026 foi trocado.
 - **Painel de Situação de Saúde atualizado** com as bases do SIM e do SINASC de 2026 exportadas em 03/12/2026 (óbitos até 01/12 e nascimentos até 27/11/2026). Rótulos do Campo 37 corrigidos pelo dicionário do SIM e scripts de cálculo guardados em `painel-situacao-saude/scripts/`. Detalhes em [painel-situacao-saude/LEIAME.md](painel-situacao-saude/LEIAME.md).
 
 ### 26/11/2026
