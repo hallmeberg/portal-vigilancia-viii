@@ -24,8 +24,19 @@ Filtros: território (VIII GERES ou um dos 7 municípios) e ano.
 Diferente do Painel de Arboviroses, este painel **não tem botão de atualização no navegador**: por pedido de quem o criou, as bases do SIM (óbitos) e do SINASC (nascidos vivos) continuam sendo enviadas ao Claude, que recalcula os indicadores, valida a qualidade dos dados e gera um novo `index.html`.
 
 1. Envie ao Claude os arquivos atualizados do SIM (`DO*.DBF`) e do SINASC (`DN*.DBF`) do ano corrente (e do ano anterior, se ainda não fechado).
-2. O Claude recalcula os indicadores, a série histórica e as demais seções, e gera um novo `index.html` autônomo (mesmo formato deste arquivo).
-3. No GitHub, abra a pasta `painel-situacao-saude` deste repositório, clique em **Add file → Upload files**, envie o `index.html` novo e confirme em **Commit changes**. O site se atualiza em cerca de 1 minuto.
+2. O Claude roda `scripts/atualiza_painel.py`, que recalcula só o ano enviado (indicadores, perfil dos nascidos vivos, tipos de anomalia e Campo 37) e grava um novo `index.html` autônomo, com os demais anos intactos.
+3. O Claude publica o `index.html` neste repositório (ou, manualmente: pasta `painel-situacao-saude` → **Add file → Upload files** → **Commit changes**). O site se atualiza em cerca de 1 minuto.
+
+### Scripts (`scripts/`)
+
+| Arquivo | Função |
+|---|---|
+| `atualiza_painel.py` | Uso: `python3 atualiza_painel.py ANO DO.DBF DN.DBF index.html saida.html relatorio.json`. Troca os dados do ANO dentro do `index.html` e grava um relatório de comparação (só contagens) |
+| `regras.py` | Códigos dos 7 municípios e listas CID-10 de cada indicador (evitáveis <5 anos e 5–74 anos, DCNT, materna, ATT, a esclarecer) |
+| `agrega_do.py`, `agrega_dn.py`, `agrega_c37.py` | Contagens do SIM, do SINASC e do Campo 37 |
+| `ref/municipios.csv` | Nomes dos municípios pelo código IBGE (repositório público kelvins/municipios-brasileiros), para o município de ocorrência no Campo 37 |
+
+Precisam de Python 3 com `pandas` e `dbfread`. Os arquivos DBF **nunca** entram no repositório (têm nomes, endereços e Cartão SUS).
 
 Os arquivos do SIM/SINASC são lidos só pelo Claude, em sessão isolada. O `index.html` gerado traz apenas contagens agregadas: nenhum nome, endereço, telefone, Cartão SUS ou outro dado identificável.
 
@@ -43,6 +54,14 @@ Os arquivos do SIM/SINASC são lidos só pelo Claude, em sessão isolada. O `ind
 - O painel original no Claude é do tipo "Dashboard" (dados em banco próprio da plataforma) e não pode ser exportado automaticamente: esta cópia estática foi reconstruída à mão (HTML, CSS e JavaScript próprios, com os mesmos cálculos e o mesmo desenho dos gráficos), com os dados agregados do dia da publicação embutidos no arquivo.
 
 ## Histórico
+
+### 03/12/2026
+- Atualização de 2026 com `DO2026.DBF` e `DN2026.DBF` exportados em 03/12/2026: óbitos até 01/12/2026 e nascimentos até 27/11/2026 (antes: 09/11 e 08/11).
+- VIII GERES em 2026: 1.277 óbitos evitáveis (antes 1.198), 527 por DCNT de 30 a 69 anos (494), 114 de menores de 5 anos (104), 94 de menores de 1 ano (85), 3 maternos (3), 138 por ATT (123), 71 a esclarecer (69) e 6.386 nascidos vivos (5.969), dos quais 5.298 com 7+ consultas (4.941).
+- Campo 37 em 2026: 44 óbitos a investigar (eram 47; parte foi investigada e passou a descartada), 3 com causa obstétrica e 142 descartados.
+- Correção dos rótulos do Campo 37 em toda a série, pelo dicionário do SIM (variável TPMORTEOCO): 1 = na gravidez, 2 = no parto, 3 = no abortamento, 4 = até 42 dias após o parto, 5 = de 43 dias a 1 ano. Os rótulos antigos de 2, 4 e 5 estavam trocados (o 5, por exemplo, aparecia como "Não ocorreu nesses períodos", que é o código 8). Só o texto mudou: a classificação dos casos e as contagens continuam as mesmas.
+- Cálculo passou a ficar em `scripts/` (antes não havia código guardado). Conferência: aplicado à base nova recortada pela data de cadastro até 13/11/2026, reproduz a versão anterior com diferença de menos de 1% (as sobras vêm de causas corrigidas depois das investigações). Perfil dos nascidos vivos, tipos de anomalia e Campo 37 seguem as mesmas regras da versão anterior.
+- 2006 a 2025 sem alteração.
 
 ### 26/11/2026
 - Publicação no GitHub Pages, com os dados da versão do Claude (óbitos e nascimentos até 09/11/2026).

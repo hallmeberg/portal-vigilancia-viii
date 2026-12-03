@@ -6,7 +6,7 @@ Página inicial da Coordenação de Vigilância em Saúde da VIII GERES (SES-PE,
 - **Repositório:** https://github.com/hallmeberg/portal-vigilancia-viii
 - **Arquivo principal:** `index.html` (página única; logos e fotos embutidos no próprio arquivo)
 - **Cópia local:** `Desktop\Pagina de Apresentação V.S\Portal_Vigilancia_VIII_GERES.html`
-- **Última atualização:** 26/11/2026
+- **Última atualização:** 03/12/2026
 
 ---
 
@@ -86,6 +86,9 @@ Depois de editar, envie o `index.html` para a branch `main` do repositório. O G
 - [ ] Manter público o link do painel no Claude (ATT)
 
 ## 6. Histórico de alterações
+
+### 03/12/2026
+- **Painel de Situação de Saúde atualizado** com as bases do SIM e do SINASC de 2026 exportadas em 03/12/2026 (óbitos até 01/12 e nascimentos até 27/11/2026). Rótulos do Campo 37 corrigidos pelo dicionário do SIM e scripts de cálculo guardados em `painel-situacao-saude/scripts/`. Detalhes em [painel-situacao-saude/LEIAME.md](painel-situacao-saude/LEIAME.md).
 
 ### 26/11/2026
 - **Painel de Violência Interpessoal e Autoprovocada publicado no GitHub Pages**, na pasta `painel-violencias/` (https://hallmeberg.github.io/portal-vigilancia-viii/painel-violencias/). O cartão "Violência Interpessoal e Autoprovocada" deixou de estar "Em construção" e passou a apontar para esse endereço. Detalhes em [painel-violencias/LEIAME.md](painel-violencias/LEIAME.md).
