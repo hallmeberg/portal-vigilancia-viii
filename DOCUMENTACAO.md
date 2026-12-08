@@ -88,6 +88,7 @@ Depois de editar, envie o `index.html` para a branch `main` do repositório. O G
 ## 6. Histórico de alterações
 
 ### 08/12/2026
+- **Página de atualização do Painel de Arboviroses** em `painel-arboviroses/atualizacao/`: outra pessoa pode atualizar o painel e a aba "Notificação por unidade" pelo navegador, enviando os DBF (processados só no computador dela) e publicando com o próprio token do GitHub. Precisa ser colaboradora do repositório. O CNES dos 7 municípios passou a ficar guardado em `notificacao/gerador/cnes_viii.json` e o gerador em Python aceita esse arquivo.
 - **Painel de Arboviroses ganhou a aba "Notificação por unidade"**: ranking das unidades que mais notificam dengue, chikungunya e zika em cada município, mapa de calor das notificações e unidades que deveriam notificar e estão silenciosas (nenhuma ficha) ou com baixa notificação (1 a 3 fichas), com prioridade de visita. Usa as fichas de 2026 (notificações até 01/12/2026) cruzadas com o CNES de 10/2026: das 162 unidades que deveriam notificar, 40 estão silenciosas e 27 com baixa notificação. A página fica em `painel-arboviroses/notificacao/` e é gerada por `notificacao/gerador/gerar.py` (detalhes em [painel-arboviroses/LEIAME.md](painel-arboviroses/LEIAME.md)).
 
 ### 03/12/2026

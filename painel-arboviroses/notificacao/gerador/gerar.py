@@ -3,7 +3,8 @@
 
 Uso, de dentro desta pasta:
   pip install dbfread pandas numpy shapely
-  python3 gerar.py --cnes tbEstabelecimentoAAAAMM.csv DENGON....dbf CHIKON....dbf NINDINET....DBF
+  python3 gerar.py --cnes cnes_viii.json DENGON....dbf CHIKON....dbf NINDINET....DBF
+  (ou --cnes tbEstabelecimentoAAAAMM.csv para usar um CNES novo)
 
 Entradas:
   - DBF do Sinan exportados por residência na Regional VIII (os mesmos usados na atualização do painel);
@@ -82,11 +83,15 @@ def main():
     print(f'{len(s)} fichas lidas; {len(r)} notificadas em {ano} por unidades dos 7 municípios')
 
     # CNES
-    c = pd.read_csv(A.cnes, sep=';', encoding='latin1', dtype=str)
+    if A.cnes.lower().endswith('.json'):  # cnes_viii.json (CNES já filtrado para os 7 municípios)
+        J = json.load(open(A.cnes, encoding='utf8')); c = pd.DataFrame(J['linhas'], columns=J['colunas'], dtype=object)
+        cnes_comp = J.get('competencia', '')
+    else:
+        c = pd.read_csv(A.cnes, sep=';', encoding='latin1', dtype=str)
+        comp = re.search(r'(\d{4})(\d{2})', os.path.basename(A.cnes)); cnes_comp = f'{comp.group(2)}/{comp.group(1)}' if comp else ''
     c['MUN'] = c.CO_UNIDADE.str[:6]; c = c[c.MUN.isin(MUN) & c.CO_MOTIVO_DESAB.isna()].copy()
     c['municipio'] = c.MUN.map(MUN)
-    for k in ['NU_LATITUDE', 'NU_LONGITUDE']: c[k] = pd.to_numeric(c[k].str.replace(',', '.'), errors='coerce')
-    comp = re.search(r'(\d{4})(\d{2})', os.path.basename(A.cnes)); cnes_comp = f'{comp.group(2)}/{comp.group(1)}' if comp else ''
+    for k in ['NU_LATITUDE', 'NU_LONGITUDE']: c[k] = pd.to_numeric(c[k].astype('string').str.replace(',', '.'), errors='coerce')
 
     # limites dos municípios (os mesmos do painel)
     h = open(A.painel, encoding='utf8').read(); i = h.find('{"type":"FeatureCollection"')

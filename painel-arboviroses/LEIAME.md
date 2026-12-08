@@ -22,6 +22,16 @@ Filtros: agravo, ano (início dos sintomas) e município de residência. As tabe
 
 ## Como atualizar (quinzenal ou mensal)
 
+### Pela página de atualização (para quem não usa o Claude)
+
+Endereço: https://hallmeberg.github.io/portal-vigilancia-viii/painel-arboviroses/atualizacao/ (não há link no painel; a página não aparece em buscadores).
+
+A pessoa responsável precisa ser **colaboradora** do repositório (Settings → Collaborators → Add people) e ter um **token clássico** do GitHub com a permissão `public_repo`. Na página: cola o token, envia os DBF (DENGON, CHIKON, NINDINET do ano corrente, por residência, Regional VIII), clica em **Conferir** (vê os totais antes → depois) e em **Publicar**. A página recalcula o painel e a aba "Notificação por unidade" de uma vez e publica tudo num único commit em nome da pessoa. Os DBF são lidos só no navegador; vão para o GitHub apenas o `index.html`, o `versao.json`, o `notificacao/index.html` e, se ela enviar um CNES novo (opcional), o `notificacao/gerador/cnes_viii.json`. As regras são as mesmas do atualizador abaixo (`atualizador/processador.js` e `notificacao/gerador/notificacao.js`).
+
+Arquivos da página: `atualizacao/index.html` (tela) e `atualizacao/github.js` (leitura e publicação pela API do GitHub).
+
+### Pelo Claude ou pela linha de comando
+
 O painel **não tem mais botão de atualização**. A atualização é feita pelo Claude, na conversa do projeto "PAINEL ARBOVIROSES":
 
 1. Exporte o **ano corrente** de dengue e chikungunya (Sinan Online, arquivos DENGON e CHIKON) e de zika (Sinan Net, arquivo NINDINET; as fichas de outros agravos são ignoradas), por **residência**, **Regional VIII**, com chave fonética e data de nascimento.

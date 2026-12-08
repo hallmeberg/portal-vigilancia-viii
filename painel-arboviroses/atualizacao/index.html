@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Atualizar o Painel de Arboviroses</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap" rel="stylesheet">
+<style>
+/* Página de atualização do Painel de Arboviroses (VIII GERES).
+   Os DBF são lidos e processados neste navegador; só as contagens agregadas vão para o GitHub. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f9,#0e1422);--panel:light-dark(#fff,#161f33);--fg:light-dark(#15213a,#e8edf7);--muted:light-dark(#5a6680,#9aa6bf);--line:light-dark(#dde3ee,#27334d);--soft:light-dark(#eef2f8,#1c2740);--azul:#0b3d91;--amarelo:#ffc20e;--verm:light-dark(#c62828,#ff6b6b);--ok:light-dark(#138a4b,#46c27f);--f-txt:"Atkinson Hyperlegible","Segoe UI",Roboto,Arial,sans-serif;--f-tit:"Bricolage Grotesque","Segoe UI",Roboto,Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 var(--f-txt)}
+h1,h2{font-family:var(--f-tit);line-height:1.15;margin:0}
+a{color:light-dark(#1660c9,#6ea3ff)}
+.topo{background:var(--azul);color:#fff;border-bottom:6px solid var(--amarelo);padding:28px max(4vw,16px)}
+.topo h1{font-size:clamp(26px,3.6vw,38px)}.topo p{margin:8px 0 0;max-width:70ch;opacity:.92}
+main{max-width:920px;margin:0 auto;padding:24px 16px 60px;display:grid;gap:18px}
+.passo{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.passo h2{font-size:20px;display:flex;gap:10px;align-items:center}
+.num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--azul);color:#fff;font-size:16px;flex:none}
+.passo.feito .num{background:var(--ok)}
+.passo p{margin:8px 0}.dica{color:var(--muted);font-size:14px}
+input[type=password],input[type=text],input[type=number]{font:inherit;font-size:16px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px;width:100%}
+button{font:inherit;font-size:16px;border-radius:8px;min-height:44px;padding:0 18px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}
+button.pri{background:var(--azul);color:#fff;border-color:var(--azul);font-weight:700}
+button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--amarelo);outline-offset:2px}
+.linha{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}.linha>input{flex:1 1 260px}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px}.chk input{width:20px;height:20px}
+.solta{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;margin-top:10px;cursor:pointer}
+.solta.sobre{border-color:var(--azul);background:var(--soft)}
+.lista{list-style:none;padding:0;margin:10px 0 0}.lista li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.msg{border-radius:8px;padding:10px 14px;margin-top:10px;font-size:15px}
+.msg.ok{background:light-dark(#e6f4ea,#173223);color:var(--ok)}.msg.erro{background:light-dark(#fdecea,#3a1717);color:var(--verm)}.msg.aviso{background:light-dark(#fff6db,#3a3016);color:light-dark(#7a5800,#ffd666)}.msg.info{background:var(--soft)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:10px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--muted);background:var(--soft)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.barra{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin-top:8px}.barra span{display:block;height:100%;width:0;background:var(--azul);transition:width .2s}
+.pop{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}.pop label{font-size:14px;color:var(--muted);display:grid;gap:4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="topo">
+  <h1>Atualizar o Painel de Arboviroses</h1>
+  <p>Envie os DBF do Sinan para atualizar o painel e a aba de notificação por unidade. Os arquivos são lidos só neste computador: para o GitHub vão apenas as contagens, nunca nomes ou endereços.</p>
+</header>
+<main>
+  <section class="passo" id="p1">
+    <h2><span class="num">1</span>Seu acesso ao GitHub</h2>
+    <p>Cole o token que você gerou no GitHub (começa com <code>ghp_</code>). Ele dá a esta página a permissão de publicar em seu nome.</p>
+    <div class="linha"><input type="password" id="token" autocomplete="off" spellcheck="false" placeholder="ghp_..." aria-label="Token do GitHub"><button id="bVerif" class="pri">Verificar acesso</button></div>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="lembrar"> Lembrar o token neste computador (não marque em computador compartilhado)</label>
+    <div id="m1"></div>
+  </section>
+
+  <section class="passo" id="p2">
+    <h2><span class="num">2</span>Arquivos do Sinan</h2>
+    <p>Exporte o <b>ano corrente</b> de dengue e chikungunya (Sinan Online: DENGON e CHIKON) e de zika (Sinan Net: NINDINET), por <b>residência</b>, Regional VIII, com chave fonética e data de nascimento. Na virada do ano, envie também os arquivos do ano anterior até ele ser encerrado.</p>
+    <div class="solta" id="solta" tabindex="0" role="button" aria-label="Escolher arquivos DBF">Arraste os arquivos DBF para cá ou <u>clique para escolher</u></div>
+    <input type="file" id="fDbf" accept=".dbf,.DBF" multiple hidden>
+    <ul class="lista" id="lDbf"></ul>
+    <details style="margin-top:14px"><summary>CNES novo (opcional, só quando quiser trocar o cadastro de unidades)</summary>
+      <p class="dica">Baixe o <code>BASE_DE_DADOS_CNES_AAAAMM.ZIP</code> em <a href="https://cnes.datasus.gov.br/pages/downloads/arquivosBaseDados.jsp" target="_blank" rel="noopener">cnes.datasus.gov.br</a>, descompacte e escolha o arquivo <code>tbEstabelecimentoAAAAMM.csv</code>. Sem ele, a página usa o CNES já guardado no painel (<span id="cnesAtual">—</span>).</p>
+      <input type="file" id="fCnes" accept=".csv,.CSV"><span id="lCnes" class="dica"></span>
+    </details>
+  </section>
+
+  <section class="passo" id="p3">
+    <h2><span class="num">3</span>Conferir</h2>
+    <p>A página calcula tudo e mostra os totais antes e depois. Nada é publicado nesta etapa.</p>
+    <div class="linha"><button id="bConf" class="pri" disabled>Conferir</button><span id="st3" class="dica"></span></div>
+    <div class="barra" id="bar3" hidden><span></span></div>
+    <div id="m3"></div>
+  </section>
+
+  <section class="passo" id="p4">
+    <h2><span class="num">4</span>Publicar</h2>
+    <p>Se os números da conferência estiverem coerentes, publique. O painel mostra os dados novos em 1 a 2 minutos.</p>
+    <div class="linha"><button id="bPub" class="pri" disabled>Publicar no painel</button><span id="st4" class="dica"></span></div>
+    <div id="m4"></div>
+  </section>
+  <p class="dica">Problemas? Envie os mesmos arquivos para a equipe da Coordenação de Informações Epidemiológicas da VIII GERES, que atualiza pelo Claude. <a href="../">Voltar ao painel</a>.</p>
+</main>
+
+<script src="../atualizador/processador.js"></script>
+<script src="../notificacao/gerador/notificacao.js"></script>
+<script src="github.js"></script>
+<script>
+{
+const OWNER = 'hallmeberg', REPO = 'portal-vigilancia-viii', P = 'painel-arboviroses/';
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (n) => (n === null || n === undefined || n === '') ? '—' : Number(n).toLocaleString('pt-BR');
+const msg = (el, tipo, html) => { $(el).innerHTML = html ? `<div class="msg ${tipo}">${html}</div>` : ''; };
+let cli = null, ramo = 'main', dbfs = [], cnesFile = null, pronto = null, popExtra = {};
+
+// ---------- token
+try { const t = localStorage.getItem('arbo_token') || sessionStorage.getItem('arbo_token'); if (t) { $('#token').value = t; $('#lembrar').checked = !!localStorage.getItem('arbo_token'); } } catch (e) {}
+async function verificar() {
+  const t = $('#token').value.trim(); if (!t) { msg('#m1', 'erro', 'Cole o token antes de verificar.'); return false; }
+  msg('#m1', 'info', 'Verificando…');
+  try {
+    cli = GitHubPub.cliente(t, OWNER, REPO); const q = await cli.quemSou(); ramo = q.ramo || 'main';
+    if (!q.podeGravar) { msg('#m1', 'erro', `Conectado como <b>${esc(q.login)}</b>, mas sem permissão de gravar no repositório. Peça para ser adicionada como colaboradora e aceite o convite recebido por e-mail.`); cli = null; return false; }
+    try { sessionStorage.setItem('arbo_token', t); if ($('#lembrar').checked) localStorage.setItem('arbo_token', t); else localStorage.removeItem('arbo_token'); } catch (e) {}
+    msg('#m1', 'ok', `Conectado como <b>${esc(q.nome)}</b> (${esc(q.login)}), com permissão para publicar.`); $('#p1').classList.add('feito'); habilita(); return true;
+  } catch (e) { cli = null; msg('#m1', 'erro', esc(e.message)); return false; }
+}
+$('#bVerif').addEventListener('click', verificar);
+$('#lembrar').addEventListener('change', () => { try { if (!$('#lembrar').checked) localStorage.removeItem('arbo_token'); } catch (e) {} });
+
+// ---------- arquivos
+function addArquivos(lista) {
+  for (const f of lista) { if (!/\.dbf$/i.test(f.name)) continue; dbfs = dbfs.filter((x) => x.name !== f.name); dbfs.push(f); }
+  $('#lDbf').innerHTML = dbfs.map((f, i) => `<li><span>${esc(f.name)}</span><span>${fmt(Math.round(f.size / 1024))} KB · <a href="#" data-i="${i}">tirar</a></span></li>`).join('');
+  if (dbfs.length) $('#p2').classList.add('feito'); else $('#p2').classList.remove('feito');
+  pronto = null; $('#bPub').disabled = true; msg('#m3', '', ''); msg('#m4', '', ''); habilita();
+}
+$('#lDbf').addEventListener('click', (e) => { const a = e.target.closest('a[data-i]'); if (!a) return; e.preventDefault(); dbfs.splice(+a.dataset.i, 1); addArquivos([]); });
+const solta = $('#solta');
+solta.addEventListener('click', () => $('#fDbf').click());
+solta.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#fDbf').click(); } });
+solta.addEventListener('dragover', (e) => { e.preventDefault(); solta.classList.add('sobre'); });
+solta.addEventListener('dragleave', () => solta.classList.remove('sobre'));
+solta.addEventListener('drop', (e) => { e.preventDefault(); solta.classList.remove('sobre'); addArquivos(e.dataTransfer.files); });
+$('#fDbf').addEventListener('change', (e) => { addArquivos(e.target.files); e.target.value = ''; });
+$('#fCnes').addEventListener('change', (e) => { cnesFile = e.target.files[0] || null; $('#lCnes').textContent = cnesFile ? ` ${cnesFile.name} (${fmt(Math.round(cnesFile.size / 1048576))} MB)` : ''; pronto = null; $('#bPub').disabled = true; });
+function habilita() { $('#bConf').disabled = !(dbfs.length); }
+
+// ---------- conferir
+const expandir = (t) => t.r.map((row) => { const o = {}; t.c.forEach((c, i) => { o[c] = row[i]; }); return o; });
+const compactar = (lista) => { const c = []; lista.forEach((o) => Object.keys(o).forEach((k) => { if (!c.includes(k)) c.push(k); })); return { c, r: lista.map((o) => c.map((k) => (o[k] === undefined ? null : o[k]))) }; };
+const dadosPainel = (h) => { const m = h.match(/<script type="application\/json" id="dados">([\s\S]*?)<\/script>/); if (!m) throw new Error('o painel publicado está sem o bloco de dados'); return JSON.parse(m[1]); };
+const dadosNotif = (h) => { const i = h.indexOf('const D='); if (i < 0) return null; try { let d = 0, j = i + 8; for (; j < h.length; j++) { if (h[j] === '{') d++; else if (h[j] === '}' && !--d) break; } return JSON.parse(h.slice(i + 8, j + 1)); } catch (e) { return null; } };
+const etapa = (t, p) => { $('#st3').textContent = t; const b = $('#bar3'); b.hidden = p === null; if (p !== null) b.firstElementChild.style.width = Math.round(p * 100) + '%'; };
+const dataBR = (s) => s ? s.split('-').reverse().join('/') : '—';
+
+async function conferir() {
+  if (!cli && !(await verificar())) { msg('#m3', 'erro', 'Verifique o acesso no passo 1 primeiro.'); return; }
+  $('#bConf').disabled = true; $('#bPub').disabled = true; pronto = null; msg('#m3', '', ''); msg('#m4', '', '');
+  try {
+    etapa('Lendo a versão publicada do painel…', 0.05);
+    const pai = await cli.ultimoCommit(ramo);
+    const ler = (c) => cli.arquivo(P + c, pai);
+    const [idx, modP, modN, cnesTxt, css, js, heat, notifAtual] = await Promise.all(['index.html', 'atualizador/modelo.html', 'notificacao/gerador/modelo.html', 'notificacao/gerador/cnes_viii.json',
+      'notificacao/gerador/leaflet.css', 'notificacao/gerador/leaflet.js', 'notificacao/gerador/leaflet-heat.js', 'notificacao/index.html'].map(ler));
+    const D = dadosPainel(idx), N0 = dadosNotif(notifAtual);
+    etapa('Lendo os arquivos do Sinan…', 0.2);
+    const lidos = await Promise.all(dbfs.map(async (f) => ({ nome: f.name, buffer: await f.arrayBuffer() })));
+    const B = {}; for (const n in D.base) B[n] = expandir(D.base[n]);
+    const POP = JSON.parse(JSON.stringify(D.populacao)); for (const m in popExtra) { POP[m] = POP[m] || {}; Object.assign(POP[m], popExtra[m]); }
+    etapa('Recalculando o painel…', 0.35); await new Promise((r) => setTimeout(r, 30));
+    const avisos = [];
+    const r = ArboProc.atualizar(lidos, structuredClone(B), POP, (x) => avisos.push(x), D.fechado_ate);
+    const arqs = `<ul style="margin:6px 0 0;padding-left:18px">${r.arquivos.map((a) => `<li>${esc(a.nome)}: ${fmt(a.fichas)} fichas de ${esc(a.agravos.join(', '))} (${esc(a.anos.join(', '))})</li>`).join('')}</ul>`;
+    if (r.nadaParaAtualizar) throw new Error(`Os arquivos só têm anos fechados (até ${D.fechado_ate}), que não mudam mais. Exporte o ano corrente.${arqs}`);
+    if (r.faltaPopulacao) { pedirPopulacao(r.faltaPopulacao); etapa('', null); $('#bConf').disabled = false; return; }
+
+    const antes = new Map(B.resumo.filter((x) => x.municipio === ArboProc.REG && x.ano === r.ano_atual).map((x) => [x.agravo, x]));
+    const ultAntes = (B.extracao && B.extracao[0] && B.extracao[0].data_ultima_notificacao) || '';
+    const pop = {}; Object.keys(POP).filter((x) => x !== ArboProc.REG).forEach((x) => { pop[x] = POP[x]; });
+    const base = {}; for (const n in r.base) base[n] = compactar(r.base[n]);
+    const quando = new Date().toISOString();
+    const dados = { versao: 1, fechado_ate: D.fechado_ate, populacao: pop, mapa: D.mapa, atualizado_em: quando, base };
+    const htmlPainel = modP.replace('@@DADOS@@', () => JSON.stringify(dados).replace(/</g, '\\u003c'));
+    const versao = JSON.stringify({ atualizado_em: quando, data_ultima_notificacao: r.data_ultima, anos_recalculados: r.cobertura.map((c) => c.join(' ')) }, null, 2) + '\n';
+
+    let cnes = JSON.parse(cnesTxt), cnesNovo = null;
+    if (cnesFile) { etapa('Lendo o CNES novo (pode levar 1 minuto)…', 0.45); cnes = cnesNovo = await NotifGen.filtrarCNES(cnesFile, cnesFile.name, (p) => etapa('Lendo o CNES novo (pode levar 1 minuto)…', 0.45 + p * 0.35)); }
+    etapa('Recalculando a notificação por unidade…', 0.85); await new Promise((res) => setTimeout(res, 30));
+    let notif = null, erroNotif = '';
+    try { notif = NotifGen.gerar({ dbfs: lidos.map((l) => l.buffer), cnes, geo: D.mapa, modelo: modN, libs: { css, js, heat } }); } catch (e) { erroNotif = e.message; }
+
+    const arquivos = [{ caminho: P + 'index.html', conteudo: htmlPainel }, { caminho: P + 'versao.json', conteudo: versao }];
+    if (notif) arquivos.push({ caminho: P + 'notificacao/index.html', conteudo: notif.html });
+    if (notif && cnesNovo) arquivos.push({ caminho: P + 'notificacao/gerador/cnes_viii.json', conteudo: JSON.stringify(cnesNovo) });
+    pronto = { pai, arquivos, data: r.data_ultima, se: r.se_atual, ano: r.ano_atual, cnes: cnesNovo ? cnesNovo.competencia : '' };
+
+    // ---------- relatório da conferência
+    const alerta = [];
+    if (ultAntes && r.data_ultima < ultAntes) alerta.push(`A última notificação dos arquivos (${dataBR(r.data_ultima)}) é <b>anterior</b> à do painel publicado (${dataBR(ultAntes)}). Confira se exportou a base mais recente.`);
+    r.conferencia.forEach((c) => { const a = antes.get(c.agravo); if (a && a.provaveis > 20 && c.provaveis < a.provaveis * 0.8) alerta.push(`${esc(c.agravo)}: os casos prováveis caíram de ${fmt(a.provaveis)} para ${fmt(c.provaveis)}. Confira se a exportação foi por residência e com todos os municípios da Regional VIII.`); });
+    avisos.forEach((a) => alerta.push(esc(a)));
+    if (erroNotif) alerta.push(`A aba de notificação por unidade não pôde ser recalculada (${esc(erroNotif)}). Só o painel será publicado.`);
+    let h = `<div class="msg ok">Conferência pronta. Notificações até <b>${dataBR(r.data_ultima)}</b> (semana ${r.se_atual} de ${r.ano_atual}). Anos recalculados: ${esc(r.cobertura.map((c) => c.join(' ')).join(', '))}.${r.ignorados && r.ignorados.length ? ` Ignorados por serem anos fechados: ${esc(r.ignorados.join(', '))}.` : ''}</div>`;
+    h += `<p style="margin:12px 0 0"><b>Arquivos lidos</b></p>${arqs}`;
+    h += alerta.map((a) => `<div class="msg aviso">${a}</div>`).join('');
+    h += `<p style="margin:14px 0 0"><b>VIII GERES, ${r.ano_atual}: antes → depois</b></p><div class="scroll"><table><thead><tr><th>Agravo</th><th class="n">Notificados</th><th class="n">Casos prováveis</th><th class="n">Confirmados</th><th class="n">Incidência por 100 mil</th></tr></thead><tbody>${r.conferencia.map((c) => { const a = antes.get(c.agravo) || {}; return `<tr><td>${esc(c.agravo)}</td><td class="n">${fmt(a.notificados)} → <b>${fmt(c.notificados)}</b></td><td class="n">${fmt(a.provaveis)} → <b>${fmt(c.provaveis)}</b></td><td class="n">${fmt(a.confirmados)} → <b>${fmt(c.confirmados)}</b></td><td class="n">${String(c.incidencia).replace('.', ',')}</td></tr>`; }).join('')}</tbody></table></div>`;
+    if (notif) {
+      const r0 = new Map(((N0 && N0.resumo) || []).map((x) => [x.mun, x]));
+      h += `<p style="margin:14px 0 0"><b>Notificação por unidade (fichas de ${notif.ano}${cnesNovo ? ', CNES novo ' + esc(cnesNovo.competencia) : ', CNES ' + esc(cnes.competencia || '')}): antes → depois</b></p><div class="scroll"><table><thead><tr><th>Município</th><th class="n">Fichas</th><th class="n">Silenciosas</th><th class="n">Baixa notificação</th></tr></thead><tbody>${notif.resumo.map((m) => { const a = r0.get(m.mun) || {}; return `<tr><td>${esc(m.mun)}</td><td class="n">${fmt(a.fichas)} → <b>${fmt(m.fichas)}</b></td><td class="n">${fmt(a.sil)} → <b>${fmt(m.sil)}</b></td><td class="n">${fmt(a.baixa)} → <b>${fmt(m.baixa)}</b></td></tr>`; }).join('')}</tbody></table></div>`;
+    }
+    msg('#m3', '', ''); $('#m3').innerHTML = h; $('#p3').classList.add('feito'); $('#bPub').disabled = false; etapa('', null);
+    $('#st4').textContent = `Serão publicados ${arquivos.length} arquivos.`;
+  } catch (e) { etapa('', null); msg('#m3', 'erro', e.message); }
+  $('#bConf').disabled = !dbfs.length;
+}
+function pedirPopulacao(anos) {
+  const muns = Object.values(ArboProc.MUN).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  $('#m3').innerHTML = `<div class="msg aviso">Falta a população de ${esc(anos.join(', '))} para calcular a incidência. Preencha os 7 municípios (use a mesma fonte do painel, a tabela de população da VIII GERES) e clique em Conferir de novo.</div>` +
+    anos.map((y) => `<p style="margin:12px 0 0"><b>População ${esc(y)}</b></p><div class="pop">${muns.map((m) => `<label>${esc(m)}<input type="number" min="1" step="1" data-m="${esc(m)}" data-y="${esc(y)}" value="${esc((popExtra[m] || {})[y] || '')}"></label>`).join('')}</div>`).join('');
+  $('#m3').querySelectorAll('input[data-m]').forEach((i) => i.addEventListener('input', () => { const v = parseInt(i.value, 10); popExtra[i.dataset.m] = popExtra[i.dataset.m] || {}; if (v > 0) popExtra[i.dataset.m][i.dataset.y] = v; else delete popExtra[i.dataset.m][i.dataset.y]; }));
+}
+$('#bConf').addEventListener('click', conferir);
+
+// ---------- publicar
+$('#bPub').addEventListener('click', async () => {
+  if (!pronto || !cli) return;
+  $('#bPub').disabled = true; $('#bConf').disabled = true; $('#st4').textContent = 'Publicando…'; msg('#m4', '', '');
+  try {
+    const q = await cli.quemSou();
+    const m = `Painel de Arboviroses: atualização pela página (notificações até ${dataBR(pronto.data)}, SE ${pronto.se}/${pronto.ano})${pronto.cnes ? ', CNES ' + pronto.cnes : ''}\n\nPublicado por ${q.nome} (${q.login}) na página painel-arboviroses/atualizacao/.`;
+    const novo = await cli.publicar(ramo, pronto.pai, pronto.arquivos, m);
+    msg('#m4', 'ok', `Publicado. Em 1 a 2 minutos o <a href="../" target="_blank" rel="noopener">painel</a> mostra os dados novos (notificações até ${dataBR(pronto.data)}). Registro da alteração: <a href="https://github.com/${OWNER}/${REPO}/commit/${esc(novo.sha)}" target="_blank" rel="noopener">${esc(novo.sha.slice(0, 7))}</a>.`);
+    $('#p4').classList.add('feito'); $('#st4').textContent = ''; pronto = null;
+  } catch (e) { msg('#m4', 'erro', esc(e.message)); $('#st4').textContent = ''; $('#bPub').disabled = e.status === 409; }
+  $('#bConf').disabled = !dbfs.length;
+});
+
+// CNES guardado (só para informar)
+fetch('../notificacao/gerador/cnes_viii.json', { cache: 'no-store' }).then((r) => r.json()).then((j) => { $('#cnesAtual').textContent = 'competência ' + (j.competencia || '—'); }).catch(() => {});
+}
+</script>
+</body>
+</html>
