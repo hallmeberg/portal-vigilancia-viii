@@ -141,6 +141,7 @@ table.tab { width: 100%; border-collapse: collapse; font-size: 13.5px; font-vari
     <button class="aba" role="tab" type="button" data-aba="perfil">Perfil dos casos</button>
     <button class="aba" role="tab" type="button" data-aba="gravidade">Gravidade e laboratório</button>
     <button class="aba" role="tab" type="button" data-aba="qualidade">Qualidade dos dados</button>
+    <button class="aba" role="tab" type="button" data-aba="notificacao">Notificação por unidade</button>
     <button class="aba" role="tab" type="button" data-aba="notas">Notas e método</button>
   </nav>
 
@@ -255,6 +256,15 @@ table.tab { width: 100%; border-collapse: collapse; font-size: 13.5px; font-vari
     </div>
   </section>
 
+  <!-- NOTIFICAÇÃO POR UNIDADE (página própria em notificacao/, carregada ao abrir a aba) -->
+  <section class="pag" id="notificacao" role="tabpanel" hidden>
+    <div class="cartao">
+      <h2>Notificação por unidade de saúde</h2>
+      <p style="margin:6px 0 0;color:var(--muted);max-width:90ch">Quais unidades mais notificam dengue, chikungunya e zika em cada município, mapa de calor das notificações e unidades que deveriam notificar e estão silenciosas (nenhuma ficha) ou com baixa notificação (1 a 3 fichas) perto de polos notificadores. Fichas de 2026 cruzadas com o CNES; o município e o agravo escolhidos acima são aplicados aqui. <a href="notificacao/" target="_blank" rel="noopener">Abrir em tela cheia</a>.</p>
+    </div>
+    <iframe id="ifr-notif" title="Notificação por unidade de saúde" style="width:100%;border:0;min-height:900px;display:block;background:transparent" loading="lazy"></iframe>
+  </section>
+
   <!-- NOTAS -->
   <section class="pag" id="notas" role="tabpanel" hidden>
     <div class="cartao">
@@ -327,7 +337,7 @@ table.tab { width: 100%; border-collapse: collapse; font-size: 13.5px; font-vari
   const idxResumo = new Map(B.resumo.map((r) => [r.agravo + '|' + r.ano + '|' + r.municipio, r]));
 
   // ---------------------------------------------------------------- estado
-  const ABAS = ['visao-geral', 'situacao-atual', 'perfil', 'gravidade', 'qualidade', 'notas'];
+  const ABAS = ['visao-geral', 'situacao-atual', 'perfil', 'gravidade', 'qualidade', 'notificacao', 'notas'];
   const st = { agravo: 'Dengue', ano: EXT.ano_atual, municipio: REG, metrica: 'provaveis', referencia: 'sem_epidemicos' };
   let aba = ABAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'visao-geral';
   const set = (p) => { Object.assign(st, p); desenhar(); };
@@ -702,6 +712,35 @@ table.tab { width: 100%; border-collapse: collapse; font-size: 13.5px; font-vari
 
 })();
 
+</script>
+<script>
+/* Aba "Notificação por unidade": carrega notificacao/ só quando a aba fica visível (o mapa precisa de tamanho),
+   ajusta a altura do iframe ao conteúdo e repassa município e agravo escolhidos no painel. */
+(() => {
+  const sec = document.getElementById('notificacao'), ifr = document.getElementById('ifr-notif');
+  if (!sec || !ifr) return;
+  const AGS = { Dengue: 'd', Chikungunya: 'c', Zika: 'z' };
+  const repassa = () => {
+    try {
+      const w = ifr.contentWindow; if (!w || !w.notifSet) return;
+      const m = document.getElementById('f-mun'), a = document.getElementById('f-agravo');
+      w.notifSet(m ? m.value : '', a ? (AGS[a.value] || 'n') : 'n');
+    } catch (e) {}
+  };
+  const altura = () => { try { const d = ifr.contentDocument; if (d && d.body) ifr.style.height = (Math.ceil(d.body.getBoundingClientRect().height) + 8) + 'px'; } catch (e) {} };
+  const abre = () => {
+    if (sec.hidden) return;
+    if (!ifr.getAttribute('src')) { ifr.src = 'notificacao/'; return; }
+    repassa(); setTimeout(altura, 300);
+  };
+  ifr.addEventListener('load', () => {
+    repassa(); altura();
+    try { new ResizeObserver(altura).observe(ifr.contentDocument.body); } catch (e) {}
+  });
+  new MutationObserver(abre).observe(sec, { attributes: true, attributeFilter: ['hidden'] });
+  ['f-mun', 'f-agravo'].forEach((id) => { const el = document.getElementById(id); if (el) el.addEventListener('change', () => { if (!sec.hidden) repassa(); }); });
+  abre();
+})();
 </script>
 </body>
 </html>

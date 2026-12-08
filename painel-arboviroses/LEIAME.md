@@ -15,6 +15,7 @@ Painel de dengue, chikungunya e zika dos 7 municípios da VIII Região de Saúde
 | Perfil dos casos | Pirâmide de faixa etária e sexo, raça/cor e gestantes |
 | Gravidade e laboratório | Sinais de alarme, dengue grave, hospitalização, óbitos, critério de confirmação, classificação e sorotipos |
 | Qualidade dos dados | Encerramento oportuno, fichas em aberto, inconsistências, duplicidades e residentes de fora notificados na região |
+| Notificação por unidade | Ranking das unidades notificadoras por município, mapa de calor das notificações e unidades silenciosas ou com baixa notificação perto de polos notificadores, com prioridade de visita (página própria em `notificacao/`, carregada dentro da aba) |
 | Notas e método | Definições, regras de tratamento das bases e rotina de atualização |
 
 Filtros: agravo, ano (início dos sintomas) e município de residência. As tabelas têm botão **Baixar CSV**.
@@ -45,6 +46,19 @@ node atualizar.js --populacao pop.json ...                                 # qua
 ```
 
 `pop.json` tem o formato `{"Afrânio": {"2027": 19000}, "Cabrobó": {"2027": ...}, ...}` com os 7 municípios. Os arquivos do Sinan nunca são gravados no repositório: só as contagens agregadas vão para o `index.html`.
+
+### Aba "Notificação por unidade" (pasta `notificacao/`)
+
+A aba carrega `notificacao/index.html`, gerado à parte. Ela **não** é refeita pelo `atualizar.js`: quando os DBF forem atualizados, rode também o gerador para manter as duas coisas em dia.
+
+1. Baixe o CNES mais recente em https://cnes.datasus.gov.br/pages/downloads/arquivosBaseDados.jsp (`BASE_DE_DADOS_CNES_AAAAMM.ZIP`) e tire de dentro o `tbEstabelecimentoAAAAMM.csv`.
+2. De dentro de `notificacao/gerador/` (Python 3 com `pip install dbfread pandas numpy shapely`):
+
+```
+python3 gerar.py --cnes tbEstabelecimentoAAAAMM.csv DENGON....dbf CHIKON....dbf NINDINET....DBF
+```
+
+O gerador lê as fichas do ano mais recente notificadas por unidades dos 7 municípios, cruza `ID_UNIDADE` com o CNES e grava `notificacao/index.html` só com contagens por unidade (nenhum dado de paciente). Critérios: silenciosa = nenhuma ficha no ano; baixa = 1 a 3; polo = unidade do mesmo município com 10 fichas ou mais; P1 = UBS a até 3 km de um polo com 10 ou mais casos do seu bairro notificados por outras unidades; P2 = UBS a até 3 km de um polo; P3 = UBS rural ou mais distante; hospitais/serviços especializados e saúde indígena à parte. Coordenadas do CNES fora do município são trocadas pela mediana das unidades do mesmo bairro ou deixadas fora do mapa.
 
 ## Regras importantes
 

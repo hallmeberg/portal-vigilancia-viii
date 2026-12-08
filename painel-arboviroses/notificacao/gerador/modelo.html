@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notificação por unidade · Arboviroses</title>
+<meta name="claude:search" content="Mapa de calor das notificações de dengue, chikungunya e zika por unidade de saúde em sete municípios, com destaque para unidades silenciosas ou com baixa notificação perto de polos notificadores. Tem filtro por município e agravo, ranking de unidades e lista de prioridades. Lembra um painel de vigilância epidemiológica com mapa.">
+<script>if(window.self!==window.parent)document.documentElement.classList.add('emb');</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap" rel="stylesheet">
+<style>@@LEAFLET_CSS@@</style>
+<style>
+/* VOICE: técnico e direto, como um boletim da vigilância.
+   IDEA: o mapa de trabalho da área técnica — onde se notifica e onde há silêncio.
+   PICTURE: mapa do município com calor das notificações e anéis vermelhos nas unidades silenciosas.
+   COLOUR/TYPE: identidade Governo de PE (azul, amarelo, vermelho), Atkinson + Bricolage, como o painel de arboviroses.
+   LAYOUT: faixa azul com título e achado; controles; mapa + indicadores; tabelas; método. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f9,#0e1422);--panel:light-dark(#fff,#161f33);--fg:light-dark(#15213a,#e8edf7);--muted:light-dark(#5a6680,#9aa6bf);--line:light-dark(#dde3ee,#27334d);--soft:light-dark(#eef2f8,#1c2740);--azul:#0b3d91;--azul2:light-dark(#1660c9,#6ea3ff);--amarelo:#ffc20e;--verm:light-dark(#d7262b,#ff6b6b);--lar:light-dark(#d9730d,#ffa94d);--verde:light-dark(#138a4b,#46c27f);--f-txt:"Atkinson Hyperlegible","Segoe UI",Roboto,Arial,sans-serif;--f-tit:"Bricolage Grotesque","Segoe UI",Roboto,Arial,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 var(--f-txt);overflow-x:clip}
+h1,h2,h3{font-family:var(--f-tit);line-height:1.1;text-wrap:balance;margin:0}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}
+.emb .topo{display:none}.emb .band{padding-left:0;padding-right:0}.emb .ctl{position:relative!important;padding-left:0;padding-right:0;background:transparent;border:0}.emb main.band{padding-top:12px}.emb body{background:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8.5em!important;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--muted);white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.topo{background:var(--azul);color:#fff;border-bottom:6px solid var(--amarelo)}
+.topo .kick{font-size:14px;opacity:.85;margin-bottom:8px}
+.topo h1{font-size:clamp(28px,4vw,44px);font-weight:700;max-width:22ch}
+.topo p{max-width:70ch;margin:12px 0 0;font-size:17px;opacity:.95}
+.topo .meta{font-size:13px;opacity:.8;margin-top:14px}
+</style>
+<header class="topo band"><div class="wrap">
+  <div class="kick">Vigilância em Saúde · VIII GERES · Dengue, chikungunya e zika</div>
+  <h1>Quem notifica, e quem está em silêncio</h1>
+  <p id="achado">Avaliação da notificação de arboviroses por unidade de saúde nos 7 municípios da VIII Região, com mapa de calor e lista de unidades silenciosas próximas de polos notificadores.</p>
+  <div class="meta" id="meta"></div>
+</div></header>
+
+<style>
+.ctl{z-index:1000;position:relative;background:var(--panel);border-bottom:1px solid var(--line);padding:10px max(4vw,16px)}
+.ctl .wrap{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.ctl label{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+select,button{font:inherit;font-size:16px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px}
+select:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--amarelo);outline-offset:1px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--line);font-size:14px}.seg button:last-child{border-right:0}
+@media(min-width:900px){.ctl{position:sticky;top:0}}
+.seg button[aria-pressed=true]{background:var(--azul);color:#fff}
+.chk{font-size:14px!important;color:var(--fg)!important}.chk input{width:20px;height:20px;accent-color:var(--azul)}
+</style>
+<nav class="ctl" aria-label="Filtros"><div class="wrap">
+  <label>Município <select id="selMun"></select></label>
+  <div class="seg" id="segAg" role="group" aria-label="Agravo">
+    <button data-a="n" aria-pressed="true">Todos</button><button data-a="d" aria-pressed="false">Dengue</button><button data-a="c" aria-pressed="false">Chikungunya</button><button data-a="z" aria-pressed="false">Zika</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="ckHeat" checked> Mapa de calor</label>
+  <label class="chk"><input type="checkbox" id="ckNot" checked> Notificantes</label>
+  <label class="chk"><input type="checkbox" id="ckSil" checked> Silenciosas e baixa</label>
+</div></nav>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+#mapa{height:min(68vh,620px);min-height:380px;border-radius:12px;background:light-dark(#e9eef5,#111a2b)}
+.mapbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.mapbar button{font-size:14px;min-height:40px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}
+.leg i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:5px}
+.aviso{font-size:13px;color:var(--muted);margin-top:6px}
+.kpis{padding:18px;display:grid;gap:14px}
+.kpi .v{font:700 clamp(28px,3vw,36px)/1 var(--f-tit)}
+.kpi .l{font-size:14px;color:var(--muted)}
+.kpi.alerta .v{color:var(--verm)}
+.barra{height:10px;background:var(--soft);border-radius:5px;overflow:hidden;margin-top:6px}.barra span{display:block;height:100%;background:var(--azul2)}
+.leaflet-container{font:14px/1.4 var(--f-txt)}
+.leaflet-popup-content b{font-family:var(--f-tit)}
+</style>
+<main class="band"><div class="wrap">
+  <div class="grid">
+    <section>
+      <div id="mapa" role="img" aria-label="Mapa das unidades de saúde do município"></div>
+      <div class="mapbar">
+        <button id="bSede">Zoom na sede</button><button id="bMun">Município inteiro</button>
+        <div class="leg"><span><i style="background:#1660c9"></i>Notificante (tamanho = nº de fichas)</span><span><i style="background:transparent;border:3px solid #d7262b"></i>Silenciosa</span><span><i style="background:transparent;border:3px solid #d9730d"></i>Baixa (1 a 3)</span><span><i style="background:linear-gradient(90deg,#2c7bb6,#ffffbf,#d7191c)"></i>Calor das notificações</span></div>
+      </div>
+      <div class="aviso" id="avisoTiles" hidden>O fundo de ruas não carregou; o mapa mostra só os limites dos municípios.</div>
+    </section>
+    <aside class="card kpis" id="kpis" aria-live="polite"></aside>
+  </div>
+</div></main>
+
+<style>
+.sec h2{font-size:clamp(22px,2.4vw,30px);margin-bottom:6px}
+.sec .sub{color:var(--muted);margin:0 0 14px;max-width:80ch}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:700;background:var(--soft)}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pb{display:flex;align-items:center;gap:8px}.pb .barra{flex:1;margin:0;min-width:40px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.p1{background:#d7262b;color:#fff}.p2{background:#f08c00;color:#fff}.p3{background:light-dark(#e3e8f0,#2a3654);color:var(--fg)}.p4{background:light-dark(#dbe7ff,#22355e);color:var(--fg)}.p5{background:light-dark(#e6f4ea,#1d3b2a);color:var(--fg)}
+.sil{color:var(--verm);font-weight:700}.bx{color:var(--lar);font-weight:700}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+tr.clic{cursor:pointer}tr.clic:hover td{background:var(--soft)}
+</style>
+<section class="band sec" style="padding-top:0"><div class="wrap">
+  <h2 id="tSil">Unidades silenciosas e com baixa notificação</h2>
+  <p class="sub">Unidades que deveriam notificar e não registraram nenhuma ficha (silenciosa) ou registraram de 1 a 3 no ano. A prioridade junta distância até um polo notificador do mesmo município e casos de moradores do bairro da unidade que foram notificados por outras unidades. Clique numa linha para ver a unidade no mapa.</p>
+  <div class="btns"><button id="copSil">Copiar tabela</button></div>
+  <div class="card scroll"><table class="stack" id="tabSil"></table></div>
+</div></section>
+
+<section class="band sec" style="padding-top:0"><div class="wrap">
+  <h2 id="tRank">Ranking das unidades que mais notificam</h2>
+  <p class="sub">Fichas de dengue, chikungunya e zika notificadas pela unidade em 2026, de moradores da VIII Região. Inclui secretarias e serviços de vigilância que digitam fichas em nome de outras unidades.</p>
+  <div class="btns"><button id="copRank">Copiar tabela</button></div>
+  <div class="card scroll"><table class="stack" id="tabRank"></table></div>
+</div></section>
+
+<style>
+.met{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.met .card{padding:16px 18px}.met h3{font-size:18px;margin-bottom:6px}.met p,.met li{font-size:15px;margin:4px 0}.met ul{padding-left:18px;margin:4px 0}
+footer{color:var(--muted);font-size:13px;padding-bottom:40px}
+</style>
+<section class="band sec" style="padding-top:0"><div class="wrap">
+  <h2>Método e limitações</h2>
+  <div class="met">
+    <div class="card"><h3>Fontes</h3><p>SINAN Online (DENGON, CHIKON) e SINAN Net (NINDINET, só A92.8), exportados por residência na Regional VIII; fichas notificadas de 01/01 a 01/12/2026 por unidades dos 7 municípios. Localização, nome e tipo das unidades: CNES, competência 10/2026 (tbEstabelecimento).</p></div>
+    <div class="card"><h3>Quem deveria notificar</h3><p>Unidades ativas no CNES dos tipos: UBS/USF e postos de saúde, hospitais e unidades mistas, policlínicas e pronto-atendimentos públicos, e postos de saúde indígena. Consultórios, clínicas privadas, CAPS, centros de especialidades e serviços de reabilitação ficaram de fora.</p></div>
+    <div class="card"><h3>Critérios</h3><ul><li><b>Silenciosa:</b> nenhuma ficha no período. <b>Baixa:</b> 1 a 3 fichas.</li><li><b>Polo notificador:</b> unidade do mesmo município com 10 fichas ou mais.</li><li><b>P1:</b> UBS a até 3 km de um polo e com 10 ou mais casos de moradores do seu bairro notificados por outras unidades. <b>P2:</b> UBS a até 3 km de um polo. <b>P3:</b> UBS rural ou a mais de 3 km. <b>Hospital/especializada</b> e <b>Saúde indígena</b> têm recomendações próprias.</li></ul></div>
+    <div class="card"><h3>Limitações</h3><ul><li>A base é por residência: fichas de moradores de fora (por exemplo, de Juazeiro) atendidos nas unidades da região não entram. Alguma unidade pode parecer mais silenciosa do que é.</li><li>A ficha registra a unidade que notificou, não necessariamente onde o paciente foi atendido. Secretarias e hospitais podem digitar casos de outras unidades.</li><li>Bairros foram comparados por nome (com tolerância a grafia). O critério é indicativo, não substitui o território adscrito.</li><li id="liSemGeo"></li></ul></div>
+  </div>
+</div></section>
+<footer class="band" style="padding-top:0"><div class="wrap" id="rodape"></div></footer>
+
+<script>@@LEAFLET_JS@@</script>
+<script>@@HEAT_JS@@</script>
+<script>const D=@@DADOS@@;</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const fmt=n=>Number(n).toLocaleString('pt-BR');
+const MUNS=D.resumo.map(r=>r.mun);
+const PNOME={1:'P1 · alta',2:'P2 · média',3:'P3 · rural/isolada',4:'Hospital/especializada',5:'Saúde indígena'};
+let mun='Petrolina',ag='n';
+try{const s=localStorage.getItem('notif_mun');if(MUNS.includes(s))mun=s;}catch(e){}
+$('#selMun').innerHTML=MUNS.map(m=>`<option ${m===mun?'selected':''}>${esc(m)}</option>`).join('');
+$('#meta').textContent=`Período: ${D.periodo} · CNES ${D.cnes} · ${fmt(D.fichas_total)} fichas notificadas por unidades da região`;
+const tot=D.resumo.reduce((a,r)=>({e:a.e+r.eleg,s:a.s+r.sil,b:a.b+r.baixa}),{e:0,s:0,b:0});
+const dor=D.resumo.find(r=>r.mun==='Dormentes');
+$('#achado').textContent=`Das ${tot.e} unidades que deveriam notificar arboviroses nos 7 municípios, ${tot.s} não registraram nenhuma ficha em 2026 e ${tot.b} registraram de 1 a 3. Em boa parte dos municípios, o hospital concentra a notificação: em Dormentes, ${String(dor.top_pct).replace('.',',')}% das fichas saíram de uma única unidade.`;
+const semGeo=D.unidades.filter(u=>u.lat==null&&u.el);
+$('#liSemGeo').textContent=semGeo.length?`${semGeo.length} unidades ficaram fora do mapa por coordenada ausente ou fora do município no CNES (vale corrigir no cadastro): ${semGeo.map(u=>u.nome+' ('+u.mun+')').join('; ')}.`:'';
+$('#rodape').textContent='Elaborado pela Coordenação de Informações Epidemiológicas · VIII GERES / SES-PE. Unidades com localização marcada como "aprox. pelo bairro" tiveram a coordenada do CNES fora do município e foram posicionadas pela mediana das unidades do mesmo bairro.';
+
+const map=L.map('mapa',{zoomSnap:.25,preferCanvas:true});
+const tiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map);
+let tileErr=0;tiles.on('tileerror',()=>{if(++tileErr===3)$('#avisoTiles').hidden=false;});
+const geoL=L.geoJSON(D.geo,{style:f=>({color:'#0b3d91',weight:f.properties.municipio===mun?3:1,fillColor:'#0b3d91',fillOpacity:f.properties.municipio===mun?.04:.0,opacity:f.properties.municipio===mun?1:.35})}).addTo(map);
+let heat=null,ptsL=L.layerGroup().addTo(map),silL=L.layerGroup().addTo(map),marks={};
+const val=u=>u[ag];
+function popup(u){
+  const s=u.sit==='Notificante'?'':`<br><span style="color:${u.sit==='Silenciosa'?'#d7262b':'#d9730d'};font-weight:700">${esc(u.sit)}</span>${u.p?' · '+esc(PNOME[u.p]):''}`;
+  const v=u.sit!=='Notificante'&&u.viz?`<br>Polo mais próximo: ${esc(u.viz)} (${String(u.dist).replace('.',',')} km, ${fmt(u.vizn)} fichas)`:'';
+  const cb=u.cb>0&&u.sit!=='Notificante'?`<br>Casos de moradores do bairro notificados por outras unidades: ${fmt(u.cb)}`:'';
+  return `<b>${esc(u.nome)}</b><br>${esc(u.tipo)} · ${esc(u.bairro)}<br>CNES ${esc(u.cnes)}${u.loc==='aprox. pelo bairro'?' · local aproximado':''}<br>Fichas 2026: <b>${fmt(u.n)}</b> (dengue ${fmt(u.d)}, chik. ${fmt(u.c)}, zika ${fmt(u.z)})${u.ult?'<br>Última notificação: '+esc(u.ult):''}${s}${v}${cb}`;
+}
+function sedeBounds(us){
+  const top=[...us].filter(u=>u.lat!=null).sort((a,b)=>b.n-a.n)[0];if(!top)return null;
+  const near=us.filter(u=>u.lat!=null&&map.distance([u.lat,u.lon],[top.lat,top.lon])<4500);
+  return L.latLngBounds(near.map(u=>[u.lat,u.lon])).pad(.15);
+}
+function munBounds(){let b=null;geoL.eachLayer(l=>{if(l.feature.properties.municipio===mun)b=l.getBounds();});return b;}
+function draw(fit){
+  const us=D.unidades.filter(u=>u.mun===mun);
+  geoL.setStyle(f=>({color:'#0b3d91',weight:f.properties.municipio===mun?3:1,fillOpacity:f.properties.municipio===mun?.04:0,opacity:f.properties.municipio===mun?1:.35}));
+  ptsL.clearLayers();silL.clearLayers();marks={};if(heat){map.removeLayer(heat);heat=null;}
+  const g=us.filter(u=>u.lat!=null);const mx=Math.max(1,...g.map(val));
+  if($('#ckHeat').checked){heat=L.heatLayer(g.filter(u=>val(u)>0).map(u=>[u.lat,u.lon,val(u)/mx]),{radius:28,blur:22,maxZoom:14,minOpacity:.25,gradient:{.2:'#2c7bb6',.45:'#abd9e9',.6:'#ffffbf',.8:'#fdae61',1:'#d7191c'}}).addTo(map);}
+  g.forEach(u=>{
+    let m;
+    if(u.sit==='Notificante'||!u.el){if(val(u)===0)return;
+      m=L.circleMarker([u.lat,u.lon],{radius:4+10*Math.sqrt(val(u)/mx),color:'#fff',weight:1,fillColor:'#1660c9',fillOpacity:.85});if($('#ckNot').checked)m.addTo(ptsL);}
+    else{const red=u.sit==='Silenciosa';m=L.circleMarker([u.lat,u.lon],{radius:9,color:red?'#d7262b':'#d9730d',weight:3.5,fillColor:'#fff',fillOpacity:.9});if($('#ckSil').checked)m.addTo(silL);}
+    m.bindPopup(popup(u));m.bindTooltip(u.nome,{direction:'top'});marks[u.cnes]=m;
+  });
+  if(fit){const b=sedeBounds(us)||munBounds();map.fitBounds(b,{maxZoom:15});}
+  kpis(us);tabelas(us);
+}
+function kpis(us){
+  const r=D.resumo.find(x=>x.mun===mun);const tf=us.reduce((a,u)=>a+val(u),0);
+  const top=[...us].sort((a,b)=>val(b)-val(a))[0];const tp=tf?Math.round(val(top)/tf*1000)/10:0;
+  const agn={n:'arboviroses',d:'dengue',c:'chikungunya',z:'zika'}[ag];
+  $('#kpis').innerHTML=`<h2 style="font-size:24px">${esc(mun)}</h2>
+  <div class="kpi"><div class="v">${fmt(tf)}</div><div class="l">fichas de ${agn} notificadas em 2026 por ${fmt(us.filter(u=>val(u)>0).length)} unidades</div></div>
+  <div class="kpi"><div class="v">${String(tp).replace('.',',')}%</div><div class="l">saíram da unidade que mais notifica (${esc(top?top.nome:'')})</div><div class="barra"><span style="width:${tp}%"></span></div></div>
+  <div class="kpi"><div class="v">${r.aps_not} de ${r.aps_tot}</div><div class="l">UBS/USF notificaram ao menos 1 ficha (todos os agravos)</div><div class="barra"><span style="width:${r.aps_tot?r.aps_not/r.aps_tot*100:0}%"></span></div></div>
+  <div class="kpi alerta"><div class="v">${r.sil} <span style="font-size:.55em;color:var(--lar)">+ ${r.baixa} baixa</span></div><div class="l">unidades silenciosas, de ${r.eleg} que deveriam notificar</div></div>
+  <div class="kpi"><div class="v" style="font-size:22px">${r.p1} P1 · ${r.p2} P2 · ${r.p3} P3</div><div class="l">prioridades de visita na atenção primária${r.p4?` · ${r.p4} hospital/especializada`:''}${r.p5?` · ${r.p5} saúde indígena`:''}</div></div>`;
+}
+let silRows=[],rankRows=[];
+function tabelas(us){
+  const s=us.filter(u=>u.el&&u.sit!=='Notificante').sort((a,b)=>a.p-b.p||b.cb-a.cb||a.n-b.n);
+  silRows=s;
+  $('#tSil').textContent=`Unidades silenciosas e com baixa notificação · ${mun} (${s.length})`;
+  $('#tabSil').innerHTML=`<thead><tr><th>Prioridade</th><th>Unidade</th><th>Situação</th><th class="num">Fichas</th><th>Polo notificador mais próximo</th><th class="num">Distância</th><th class="num">Casos do bairro por outras unidades</th></tr></thead><tbody>`+
+   (s.length?s.map(u=>`<tr class="clic" data-c="${esc(u.cnes)}"><td><span class="tag p${u.p}">${esc(PNOME[u.p])}</span></td><td><b>${esc(u.nome)}</b><br><span style="color:var(--muted);font-size:13px">${esc(u.tipo)} · ${esc(u.bairro)} · CNES ${esc(u.cnes)}</span></td><td class="${u.sit==='Silenciosa'?'sil':'bx'}">${esc(u.sit)}</td><td class="num">${fmt(u.n)}</td><td>${esc(u.viz)}${u.viz?` <span style="color:var(--muted)">(${fmt(u.vizn)} fichas)</span>`:''}</td><td class="num">${u.dist!=null?String(u.dist).replace('.',',')+' km':'—'}</td><td class="num">${u.cb>=0?fmt(u.cb):'zona rural'}</td></tr>`).join(''):'<tr><td colspan="7">Nenhuma unidade silenciosa ou com baixa notificação.</td></tr>')+'</tbody>';
+  const k=us.filter(u=>val(u)>0).sort((a,b)=>val(b)-val(a));rankRows=k;const mx=k.length?val(k[0]):1;const tf=k.reduce((a,u)=>a+val(u),0);
+  $('#tRank').textContent=`Ranking das unidades que mais notificam · ${mun}`;
+  $('#tabRank').innerHTML=`<thead><tr><th class="num">#</th><th>Unidade</th><th>Tipo</th><th class="num">Fichas</th><th>% do município</th><th class="num">Dengue</th><th class="num">Chik.</th><th class="num">Zika</th><th class="num">Semanas com notificação</th><th class="num">Última</th></tr></thead><tbody>`+
+   k.map((u,i)=>`<tr class="clic" data-c="${esc(u.cnes)}"><td class="num">${i+1}</td><td><b>${esc(u.nome)}</b><br><span style="color:var(--muted);font-size:13px">${esc(u.bairro)} · CNES ${esc(u.cnes)}${u.lat==null?' · sem coordenada':''}</span></td><td>${esc(u.tipo)}</td><td class="num">${fmt(val(u))}</td><td><div class="pb"><div class="barra"><span style="width:${val(u)/mx*100}%"></span></div><span class="num">${String(Math.round(val(u)/tf*1000)/10).replace('.',',')}%</span></div></td><td class="num">${fmt(u.d)}</td><td class="num">${fmt(u.c)}</td><td class="num">${fmt(u.z)}</td><td class="num">${fmt(u.sem)}</td><td class="num">${esc(u.ult||'')}</td></tr>`).join('')+'</tbody>';
+}
+function foco(c){const m=marks[c];if(!m){return;}map.setView(m.getLatLng(),Math.max(map.getZoom(),15));m.openPopup();document.getElementById('mapa').scrollIntoView({behavior:'smooth',block:'center'});}
+document.addEventListener('click',e=>{const tr=e.target.closest('tr.clic');if(tr)foco(tr.dataset.c);});
+$('#selMun').addEventListener('change',e=>{mun=e.target.value;try{localStorage.setItem('notif_mun',mun)}catch(_){}draw(true);});
+document.querySelectorAll('#segAg button').forEach(b=>b.addEventListener('click',()=>{ag=b.dataset.a;document.querySelectorAll('#segAg button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw(false);}));
+['#ckHeat','#ckNot','#ckSil'].forEach(id=>$(id).addEventListener('change',()=>draw(false)));
+$('#bSede').addEventListener('click',()=>{const b=sedeBounds(D.unidades.filter(u=>u.mun===mun));if(b)map.fitBounds(b,{maxZoom:15});});
+$('#bMun').addEventListener('click',()=>{const b=munBounds();if(b)map.fitBounds(b);});
+function copia(btn,rows,cols){const t=[cols.map(c=>c[0]).join('\t'),...rows.map(u=>cols.map(c=>c[1](u)).join('\t'))].join('\n');
+  navigator.clipboard.writeText(t).then(()=>{btn.textContent='Copiado';setTimeout(()=>btn.textContent='Copiar tabela',1800)},()=>{btn.textContent='Não foi possível copiar'});}
+$('#copSil').addEventListener('click',e=>copia(e.target,silRows,[['Prioridade',u=>PNOME[u.p]],['Unidade',u=>u.nome],['CNES',u=>u.cnes],['Tipo',u=>u.tipo],['Bairro',u=>u.bairro],['Situação',u=>u.sit],['Fichas',u=>u.n],['Polo mais próximo',u=>u.viz],['Distância (km)',u=>u.dist??''],['Casos do bairro por outras unidades',u=>u.cb>=0?u.cb:'zona rural']]));
+$('#copRank').addEventListener('click',e=>copia(e.target,rankRows,[['Unidade',u=>u.nome],['CNES',u=>u.cnes],['Tipo',u=>u.tipo],['Fichas',u=>val(u)],['Dengue',u=>u.d],['Chikungunya',u=>u.c],['Zika',u=>u.z],['Semanas',u=>u.sem],['Última',u=>u.ult||'']]));
+window.notifSet=(m,a)=>{let ch=false;
+  if(MUNS.includes(m)&&m!==mun){mun=m;$('#selMun').value=m;ch=true;}
+  if(['n','d','c','z'].includes(a)&&a!==ag){ag=a;document.querySelectorAll('#segAg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.a===ag));ch=true;}
+  if(ch)draw(true);};
+draw(true);
+}
+</script>
+</body>
+</html>
