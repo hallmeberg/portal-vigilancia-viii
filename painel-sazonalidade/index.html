@@ -156,6 +156,18 @@
         <div class="legenda"><span style="--c:var(--resp)">Respiratório</span><span style="--c:var(--clin)">Clínico</span></div>
         <div class="area"><canvas id="g-ob"></canvas></div>
       </div>
+      <div class="card">
+        <h2>Faixa etária dos pacientes</h2>
+        <div class="desc" id="idade-desc"></div>
+        <div class="legenda demog-leg"><span style="--c:var(--resp)">Respiratório</span><span style="--c:var(--clin)">Clínico</span></div>
+        <div class="area demog-area"><canvas id="g-idade"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Sexo dos pacientes</h2>
+        <div class="desc" id="sexo-desc"></div>
+        <div class="legenda demog-leg"><span style="--c:var(--resp)">Respiratório</span><span style="--c:var(--clin)">Clínico</span></div>
+        <div class="area demog-area"><canvas id="g-sexo"></canvas></div>
+      </div>
       <div class="card largo" id="card-lotacao" style="display:none">
         <h2>Lotação por setor no último dia lançado</h2>
         <div class="desc" id="lot-desc"></div>
@@ -200,6 +212,9 @@ function semanaEpi(iso) {
   return { ano, se: Math.floor(Math.round((d - ini) / 864e5) / 7) + 1 };
 }
 
+const SEXOS = [['masculino', 'Masculino'], ['feminino', 'Feminino']];
+const FAIXAS = [['f0_5m', '< 6 meses'], ['f6_11m', '6 a 11 meses'], ['f1_4a', '1 a 4 anos'], ['f5_9a', '5 a 9 anos'], ['f10a', '10 anos ou mais']];
+
 // ---------- Leitura ----------
 function num(v) { if (v === '' || v === null || v === undefined || v === 'N/A') return null; const x = Number(String(v).replace(',', '.')); return isNaN(x) ? null : x; }
 function normalizar(r) {
@@ -209,6 +224,8 @@ function normalizar(r) {
     perfil: /^resp/i.test(String(r.perfil)) ? 'Respiratório' : 'Clínico',
     ocupacao: num(r.ocupacao), vermelho: num(r.vermelho), amarelo: num(r.amarelo),
     verde: num(r.verde), azul: num(r.azul), obitos: num(r.obitos),
+    masculino: num(r.masculino), feminino: num(r.feminino),
+    f0_5m: num(r.f0_5m), f6_11m: num(r.f6_11m), f1_4a: num(r.f1_4a), f5_9a: num(r.f5_9a), f10a: num(r.f10a),
     ano: se.ano, se: se.se, chaveSE: se.ano * 100 + se.se,
   };
 }
@@ -218,12 +235,14 @@ function lerCsv(texto) {
   const linhas = texto.split(/\r?\n/).filter(l => l.trim());
   const cab = linhas.shift().split(sep).map(s => s.trim().toUpperCase());
   const col = (nome) => cab.findIndex(c => c.startsWith(nome));
-  const i = { data: col('DATA'), leito: col('TIPO'), perfil: col('PERFIL'), oc: col('OCUPA'), ve: col('VERMELHO'), am: col('AMARELO'), vd: col('VERDE'), az: col('AZUL'), ob: col('ÓBITO') >= 0 ? col('ÓBITO') : col('OBITO') };
+  const i = { data: col('DATA'), leito: col('TIPO'), perfil: col('PERFIL'), oc: col('OCUPA'), ve: col('VERMELHO'), am: col('AMARELO'), vd: col('VERDE'), az: col('AZUL'), ob: col('ÓBITO') >= 0 ? col('ÓBITO') : col('OBITO'),
+    masculino: col('MASCULINO'), feminino: col('FEMININO'), f0_5m: col('< 6'), f6_11m: col('6 A 11'), f1_4a: col('1 A 4'), f5_9a: col('5 A 9'), f10a: col('10 ANOS') };
   return linhas.map(l => {
     const c = l.split(sep);
     let d = c[i.data];
     const m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(d); if (m) d = `${m[3]}-${m[2]}-${m[1]}`;
-    return { data: d, leito: c[i.leito], perfil: c[i.perfil], ocupacao: c[i.oc], vermelho: c[i.ve], amarelo: c[i.am], verde: c[i.vd], azul: c[i.az], obitos: c[i.ob] };
+    return { data: d, leito: c[i.leito], perfil: c[i.perfil], ocupacao: c[i.oc], vermelho: c[i.ve], amarelo: c[i.am], verde: c[i.vd], azul: c[i.az], obitos: c[i.ob],
+      masculino: c[i.masculino], feminino: c[i.feminino], f0_5m: c[i.f0_5m], f6_11m: c[i.f6_11m], f1_4a: c[i.f1_4a], f5_9a: c[i.f5_9a], f10a: c[i.f10a] };
   }).filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.data));
 }
 function carregarTexto(texto, origem) {
@@ -404,6 +423,34 @@ function desenhar() {
   desenharGrafico('g-ob', { type: 'bar', data: { labels: rotSE, datasets: [barra('Respiratório', ses.map(s => s.obR), css('--resp'), { borderRadius: 0 }), barra('Clínico', ses.map(s => s.obC), css('--clin'), { borderRadius: { topLeft: 4, topRight: 4 } })] },
     options: base('bar', { scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 }, grid: { color: css('--grade') }, border: { display: false } } },
       plugins: { legend: { display: false }, faixaSazonal: { flags } } }) });
+
+  // Sexo e faixa etária
+  const totPD = rows.filter(r => r.ocupacao !== null).reduce((a, r) => a + r.ocupacao, 0);
+  const demog = (grupos, alvoId, descId, nome, inf) => {
+    const comDado = rows.filter(r => grupos.some(g => r[g[0]] !== null));
+    const soma = (p) => grupos.map(g => comDado.filter(r => r.perfil === p).reduce((a, r) => a + (r[g[0]] || 0), 0));
+    const sR = soma('Respiratório'), sC = soma('Clínico');
+    const tR = sR.reduce((a, b) => a + b, 0), tC = sC.reduce((a, b) => a + b, 0);
+    const area = $(alvoId).parentElement, card = area.parentElement;
+    if (!tR && !tC) {
+      $(descId).textContent = `Ainda não há dados de ${nome} no período. O formulário do HDM passou a pedir esse dado em 14/12/2026.`;
+      area.style.display = 'none'; card.querySelector('.demog-leg').style.display = 'none';
+      if (graficos[alvoId]) { graficos[alvoId].destroy(); delete graficos[alvoId]; }
+      return;
+    }
+    area.style.display = ''; card.querySelector('.demog-leg').style.display = '';
+    $(descId).textContent = `Percentual dos pacientes-dia de cada perfil. Base: ${fmt(tR + tC)} pacientes-dia com ${nome} ${inf} (${fmt((tR + tC) / (totPD || 1) * 100, 0)}% do período).`;
+    const pc = (v, t) => t ? +(v / t * 100).toFixed(1) : null;
+    desenharGrafico(alvoId, { type: 'bar', data: { labels: grupos.map(g => g[1]), datasets: [
+      barra('Respiratório', sR.map(v => pc(v, tR)), css('--resp')), barra('Clínico', sC.map(v => pc(v, tC)), css('--clin')) ] },
+      options: base('bar', { indexAxis: 'y', interaction: { mode: 'index', intersect: false, axis: 'y' },
+        scales: { x: { beginAtZero: true, grid: { color: css('--grade') }, border: { display: false }, ticks: { callback: (v) => v + '%' } }, y: { grid: { display: false } } },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => {
+          const n = (c.datasetIndex === 0 ? sR : sC)[c.dataIndex];
+          return ` ${c.dataset.label}: ${fmt(c.parsed.x, 0)}% (${fmt(n)} pacientes-dia)`; } } } } }) });
+  };
+  demog(FAIXAS, 'g-idade', 'idade-desc', 'faixa etária', 'informada');
+  demog(SEXOS, 'g-sexo', 'sexo-desc', 'sexo', 'informado');
 
   // Lotação (só quando a capacidade estiver configurada)
   const cap = CFG.CAPACIDADE || {};

@@ -88,7 +88,7 @@ Depois de editar, envie o `index.html` para a branch `main` do repositório. O G
 ## 6. Histórico de alterações
 
 ### 14/12/2026
-- **Painel de Sazonalidade dos Vírus Respiratórios** publicado em `painel-sazonalidade/`, com a identidade visual do portal. Mostra a ocupação pediátrica e a classificação de risco do Hospital Dom Malan, lançadas diariamente pelo hospital em um formulário Google. O formulário foi implantado como app da Web, o histórico de 2026 (2.860 linhas) foi carregado na planilha e o card foi liberado. Detalhes em [painel-sazonalidade/LEIAME.md](painel-sazonalidade/LEIAME.md).
+- **Painel de Sazonalidade dos Vírus Respiratórios** publicado em `painel-sazonalidade/`, com a identidade visual do portal. Mostra a ocupação pediátrica e a classificação de risco do Hospital Dom Malan, lançadas diariamente pelo hospital em um formulário Google. O formulário foi implantado como app da Web, o histórico de 2026 (2.860 linhas) foi carregado na planilha e o card foi liberado. No mesmo dia, o formulário e o painel passaram a ter **sexo e faixa etária** (< 6 meses, 6 a 11 meses, 1 a 4, 5 a 9 e 10 anos ou mais), só em contagens por setor e perfil. Detalhes em [painel-sazonalidade/LEIAME.md](painel-sazonalidade/LEIAME.md).
 
 ### 08/12/2026
 - **Página de atualização do Painel de Arboviroses** em `painel-arboviroses/atualizacao/`: outra pessoa pode atualizar o painel e a aba "Notificação por unidade" pelo navegador, enviando os DBF (processados só no computador dela) e publicando com o próprio token do GitHub. Precisa ser colaboradora do repositório. O CNES dos 7 municípios passou a ficar guardado em `notificacao/gerador/cnes_viii.json` e o gerador em Python aceita esse arquivo.
