@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de Sazonalidade dos Vírus Respiratórios — VIII GERES</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<script src="lib/chart.umd.js"></script>
+<script src="config.js"></script>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --fundo: #f3f5f9; --surface-1: #ffffff; --borda: #d3dae8;
+    --text-primary: #15213a; --text-secondary: #5a6680; --grade: #e8ecf3;
+    --marca: #0c2856; --pe-navy: #0c2856; --pe-laranja: #f6a73f;
+    --resp: #257de0; --clin: #f47230;
+    --vermelho: #dc3c3d; --amarelo: #fbb315; --verde: #0aac23; --azul: #1b64be;
+    --sazonal: rgba(15, 74, 150, 0.06);
+    --bom: #067647; --ruim: #b42318;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --fundo: #0e1422; --surface-1: #161f33; --borda: #2b3753;
+      --text-primary: #e8edf7; --text-secondary: #9aa6bf; --grade: #222d45;
+      --marca: #84b9f3; --resp: #338ced; --clin: #e76624; --azul: #519ced;
+      --sazonal: rgba(132, 185, 243, 0.08); --bom: #3ccb5a; --ruim: #f97066;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Atkinson Hyperlegible", "Segoe UI", Roboto, Arial, sans-serif; font-size: 15px; }
+  .viz-root { background: var(--fundo); color: var(--text-primary); min-height: 100vh; }
+  .pe-topo { max-width: 1280px; margin: 0 auto; padding: 16px 24px 0; }
+  .pe-voltar { display: inline-flex; gap: 6px; margin: 0 0 12px; font-size: 13px; color: var(--text-secondary); text-decoration: none; }
+  .pe-voltar:hover { color: var(--text-primary); text-decoration: underline; }
+  .pe-marca { background: #fff; border-radius: 14px 14px 0 0; padding: 16px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; border: 1px solid var(--borda); border-bottom: 0; }
+  .pe-marca img { display: block; height: auto; max-width: 100%; }
+  .pe-logo-ses { width: min(260px, 42%); } .pe-logo-geres { width: min(400px, 54%); }
+  .pe-hero { position: relative; overflow: hidden; background: var(--pe-navy); color: #fff; padding: clamp(20px, 4vw, 38px) clamp(18px, 4vw, 40px) clamp(40px, 6vw, 56px); }
+  .pe-hero-txt { position: relative; z-index: 1; max-width: min(680px, 72%); }
+  .pe-kicker { margin: 0 0 6px; font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase; color: #cfd8ea; }
+  .pe-titulo { margin: 0; font-family: "Bricolage Grotesque", "Segoe UI", sans-serif; font-size: clamp(26px, 4.4vw, 42px); line-height: 1.08; font-weight: 800; color: var(--pe-laranja); }
+  .pe-sub { margin: 10px 0 0; font-size: clamp(14px, 1.8vw, 17px); line-height: 1.4; }
+  .pe-atual { margin: 12px 0 0; font-size: 12.5px; color: #cfd8ea; }
+  .pe-arcos { position: absolute; right: -30px; bottom: -40px; width: min(420px, 58%); height: auto; z-index: 0; }
+  .pe-faixa { height: 8px; background: linear-gradient(90deg, #6b2bf2 0 11%, #2c6bff 11% 22%, #1eb4f0 22% 33%, #3ee0c0 33% 44%, #45c700 44% 55%, #9bd300 55% 66%, #ffc400 66% 77%, #ff8a00 77% 88%, #e30613 88% 100%); border-radius: 0 0 6px 6px; }
+  @media (max-width: 560px) { .pe-hero-txt { max-width: 100%; } .pe-arcos { opacity: .3; } }
+  .card h2, .tile .rot { font-family: "Bricolage Grotesque", "Segoe UI", sans-serif; }
+  .card h2 { color: var(--marca); }
+  main { max-width: 1280px; margin: 0 auto; padding: 16px 24px 40px; }
+  .filtros { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 16px; }
+  .filtros label { font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 3px; }
+  .filtros select, .filtros input, .botao { font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid var(--borda); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); }
+  .botao { cursor: pointer; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tile { background: var(--surface-1); border: 1px solid var(--borda); border-radius: 10px; padding: 14px 16px; }
+  .tile .rot { font-size: 12px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .03em; }
+  .tile .val { font-size: 30px; font-weight: 600; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+  .tile .sub { font-size: 12px; color: var(--text-secondary); }
+  .tile .sub b.sobe { color: var(--ruim); } .tile .sub b.desce { color: var(--bom); }
+  .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 12px; }
+  .card { background: var(--surface-1); border: 1px solid var(--borda); border-radius: 10px; padding: 14px 16px; }
+  .card.largo { grid-column: 1 / -1; }
+  .card h2 { font-size: 15px; margin: 0; }
+  .card .desc { font-size: 12px; color: var(--text-secondary); margin: 2px 0 8px; }
+  .legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+  .legenda span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; background: var(--c); }
+  .legenda .faixa::before { background: var(--sazonal); border: 1px solid var(--borda); }
+  .area { position: relative; height: 280px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--grade); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text-secondary); font-weight: 600; font-size: 12px; }
+  .falta { color: var(--ruim); font-weight: 600; }
+  .vazio { padding: 40px; text-align: center; color: var(--text-secondary); }
+  details summary { cursor: pointer; font-size: 13px; color: var(--marca); margin-top: 8px; }
+  footer { text-align: center; font-size: 12px; color: var(--text-secondary); padding: 20px; }
+  @media (max-width: 600px) { .grade { grid-template-columns: 1fr; } main { padding: 12px; } }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="pe-topo">
+  <a class="pe-voltar" id="voltar" href="../" hidden>&larr; Portal da Vigilância em Saúde</a>
+  <header class="pe-marca">
+    <img class="pe-logo-ses" alt="Secretaria da Saúde – Governo de Pernambuco" src="img/logo-ses.png">
+    <img class="pe-logo-geres" alt="Vigilância em Saúde – VIII GERES, Gerência Regional de Saúde" src="img/logo-geres.png">
+  </header>
+  <section class="pe-hero">
+    <div class="pe-hero-txt">
+      <p class="pe-kicker">Vigilância em Saúde · VIII Gerência Regional de Saúde</p>
+      <h1 class="pe-titulo">Sazonalidade dos Vírus Respiratórios</h1>
+      <p class="pe-sub">Ocupação pediátrica e classificação de risco no Hospital Dom Malan (Petrolina-PE), lançadas diariamente pelo hospital. Período sazonal de março a agosto, conforme o plano da SES-PE.</p>
+      <p class="pe-atual" id="fonte">Carregando dados…</p>
+    </div>
+    <svg class="pe-arcos" viewBox="0 0 420 300" aria-hidden="true" focusable="false">
+      <circle cx="430" cy="320" r="270" fill="none" stroke="#d0383e" stroke-width="44"/>
+      <circle cx="430" cy="320" r="222" fill="none" stroke="#f6a73f" stroke-width="44"/>
+      <circle cx="430" cy="320" r="174" fill="none" stroke="#2eaa57" stroke-width="44"/>
+      <circle cx="430" cy="320" r="104" fill="#4573b4"/>
+      <polygon points="372,10 384,44 420,44 391,66 402,100 372,79 342,100 353,66 324,44 360,44" fill="#f6a73f"/>
+    </svg>
+  </section>
+  <div class="pe-faixa" aria-hidden="true"></div>
+</div>
+<main>
+  <div class="filtros">
+    <div><label for="f-ano">Ano</label><select id="f-ano"></select></div>
+    <div><label for="f-de">De</label><input type="date" id="f-de"></div>
+    <div><label for="f-ate">Até</label><input type="date" id="f-ate"></div>
+    <div><label for="f-leito">Tipo de leito</label><select id="f-leito"><option value="">Todos</option></select></div>
+    <div><button class="botao" id="b-limpar">Limpar filtros</button></div>
+    <div><button class="botao" id="b-atualizar">Atualizar dados</button></div>
+    <div><label class="botao" for="arquivo" style="display:inline-block">Abrir arquivo CSV</label><input type="file" id="arquivo" accept=".csv,.json" hidden></div>
+  </div>
+
+  <div id="conteudo" style="display:none">
+    <div class="tiles">
+      <div class="tile"><div class="rot">Semana epidemiológica</div><div class="val" id="t-se">–</div><div class="sub" id="t-se-sub"></div></div>
+      <div class="tile"><div class="rot">Ocupação respiratória</div><div class="val" id="t-resp">–</div><div class="sub" id="t-resp-sub"></div></div>
+      <div class="tile"><div class="rot">Verde + azul</div><div class="val" id="t-va">–</div><div class="sub" id="t-va-sub"></div></div>
+      <div class="tile"><div class="rot">Óbitos no período</div><div class="val" id="t-ob">–</div><div class="sub" id="t-ob-sub"></div></div>
+      <div class="tile"><div class="rot">Lançamentos completos</div><div class="val" id="t-comp">–</div><div class="sub" id="t-comp-sub"></div></div>
+    </div>
+
+    <div class="grade">
+      <div class="card largo">
+        <h2>Ocupação média diária por semana epidemiológica</h2>
+        <div class="desc">Média dos pacientes internados por dia na semana, somando os tipos de leito selecionados.</div>
+        <div class="legenda"><span style="--c:var(--resp)">Respiratório</span><span style="--c:var(--clin)">Clínico</span><span class="faixa">Período sazonal (mar–ago)</span></div>
+        <div class="area"><canvas id="g-se"></canvas></div>
+        <details><summary>Ver tabela</summary><div id="tab-se"></div></details>
+      </div>
+      <div class="card">
+        <h2>Classificação de risco por semana</h2>
+        <div class="desc">Percentual de pacientes-dia por cor de triagem, nos setores com classificação informada. Verde e azul poderiam ser atendidos nas unidades dos municípios.</div>
+        <div class="legenda"><span style="--c:var(--vermelho)">Vermelho</span><span style="--c:var(--amarelo)">Amarelo</span><span style="--c:var(--verde)">Verde</span><span style="--c:var(--azul)">Azul</span></div>
+        <div class="area"><canvas id="g-tri"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Ocupação média diária por tipo de leito</h2>
+        <div class="desc">No período filtrado, por perfil do paciente.</div>
+        <div class="legenda"><span style="--c:var(--resp)">Respiratório</span><span style="--c:var(--clin)">Clínico</span></div>
+        <div class="area"><canvas id="g-leito"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Ocupação respiratória por dia</h2>
+        <div class="desc">Total de pacientes com perfil respiratório nos leitos selecionados.</div>
+        <div class="area"><canvas id="g-dia"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Óbitos por semana epidemiológica</h2>
+        <div class="desc">Por perfil do paciente.</div>
+        <div class="legenda"><span style="--c:var(--resp)">Respiratório</span><span style="--c:var(--clin)">Clínico</span></div>
+        <div class="area"><canvas id="g-ob"></canvas></div>
+      </div>
+      <div class="card largo" id="card-lotacao" style="display:none">
+        <h2>Lotação por setor no último dia lançado</h2>
+        <div class="desc" id="lot-desc"></div>
+        <div id="tab-lotacao"></div>
+      </div>
+      <div class="card largo">
+        <h2>Situação dos lançamentos — últimos 14 dias</h2>
+        <div class="desc">Linhas com ocupação informada em relação ao esperado para cada dia. Em branco significa "não informado".</div>
+        <div id="tab-comp"></div>
+      </div>
+    </div>
+  </div>
+  <div id="vazio" class="vazio">Carregando dados…</div>
+</main>
+<footer>Vigilância em Saúde · VIII GERES · SES-PE · Dados lançados pelo Hospital Dom Malan</footer>
+</div>
+
+<script>
+const CFG = Object.assign({ URL_DADOS: '', MESES_SAZONAIS: [3, 8], ATUALIZAR_MINUTOS: 15, CAPACIDADE: {} }, window.PAINEL_CONFIG || {});
+const MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const $ = (id) => document.getElementById(id);
+const fmt = (n, d = 0) => n === null || n === undefined || isNaN(n) ? '–' : n.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const css = (v) => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(v).trim();
+
+let BASE = [];
+const graficos = {};
+
+// ---------- Datas e semana epidemiológica ----------
+function dataLocal(iso) { const [a, m, d] = iso.split('-').map(Number); return new Date(a, m - 1, d); }
+function inicioSE1(ano) {
+  const jan1 = new Date(ano, 0, 1), dow = jan1.getDay();
+  const dom = new Date(ano, 0, 1 - dow);
+  if (dow > 3) dom.setDate(dom.getDate() + 7);
+  return dom;
+}
+function semanaEpi(iso) {
+  const d = dataLocal(iso);
+  let ano = d.getFullYear(), ini = inicioSE1(ano);
+  if (d < ini) { ano--; ini = inicioSE1(ano); }
+  const prox = inicioSE1(ano + 1);
+  if (d >= prox) { ano++; ini = prox; }
+  return { ano, se: Math.floor(Math.round((d - ini) / 864e5) / 7) + 1 };
+}
+
+// ---------- Leitura ----------
+function num(v) { if (v === '' || v === null || v === undefined || v === 'N/A') return null; const x = Number(String(v).replace(',', '.')); return isNaN(x) ? null : x; }
+function normalizar(r) {
+  const se = semanaEpi(r.data);
+  return {
+    data: r.data, leito: String(r.leito).trim(),
+    perfil: /^resp/i.test(String(r.perfil)) ? 'Respiratório' : 'Clínico',
+    ocupacao: num(r.ocupacao), vermelho: num(r.vermelho), amarelo: num(r.amarelo),
+    verde: num(r.verde), azul: num(r.azul), obitos: num(r.obitos),
+    ano: se.ano, se: se.se, chaveSE: se.ano * 100 + se.se,
+  };
+}
+function lerCsv(texto) {
+  texto = texto.replace(/^﻿/, '');
+  const sep = texto.split('\n')[0].includes(';') ? ';' : ',';
+  const linhas = texto.split(/\r?\n/).filter(l => l.trim());
+  const cab = linhas.shift().split(sep).map(s => s.trim().toUpperCase());
+  const col = (nome) => cab.findIndex(c => c.startsWith(nome));
+  const i = { data: col('DATA'), leito: col('TIPO'), perfil: col('PERFIL'), oc: col('OCUPA'), ve: col('VERMELHO'), am: col('AMARELO'), vd: col('VERDE'), az: col('AZUL'), ob: col('ÓBITO') >= 0 ? col('ÓBITO') : col('OBITO') };
+  return linhas.map(l => {
+    const c = l.split(sep);
+    let d = c[i.data];
+    const m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(d); if (m) d = `${m[3]}-${m[2]}-${m[1]}`;
+    return { data: d, leito: c[i.leito], perfil: c[i.perfil], ocupacao: c[i.oc], vermelho: c[i.ve], amarelo: c[i.am], verde: c[i.vd], azul: c[i.az], obitos: c[i.ob] };
+  }).filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.data));
+}
+function carregarTexto(texto, origem) {
+  const t = texto.trim();
+  const brutos = t.startsWith('[') ? JSON.parse(t) : lerCsv(t);
+  BASE = brutos.map(normalizar).sort((a, b) => a.data.localeCompare(b.data));
+  $('fonte').textContent = `${origem} · ${BASE.length.toLocaleString('pt-BR')} registros · atualizado às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+  prepararFiltros();
+  desenhar();
+}
+async function buscar() {
+  if (!CFG.URL_DADOS) { $('vazio').textContent = 'Nenhuma fonte de dados configurada. Use "Abrir arquivo CSV" ou preencha URL_DADOS em config.js.'; $('fonte').textContent = 'Sem fonte configurada'; return; }
+  try {
+    const sepr = CFG.URL_DADOS.includes('?') ? '&' : '?';
+    const r = await fetch(CFG.URL_DADOS + sepr + 'dados=json&t=' + Date.now());
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    carregarTexto(await r.text(), 'Base do HDM');
+  } catch (e) {
+    $('fonte').textContent = 'Falha ao buscar os dados: ' + e.message;
+    if (!BASE.length) $('vazio').textContent = 'Não foi possível carregar os dados agora. Tente "Atualizar dados".';
+  }
+}
+
+// ---------- Filtros ----------
+function prepararFiltros() {
+  const anos = [...new Set(BASE.map(r => r.data.slice(0, 4)))].sort();
+  const selAno = $('f-ano'), atual = selAno.value;
+  selAno.innerHTML = anos.map(a => `<option>${a}</option>`).join('');
+  selAno.value = anos.includes(atual) ? atual : anos[anos.length - 1];
+  const leitos = [...new Set(BASE.map(r => r.leito))];
+  const selL = $('f-leito'), lAtual = selL.value;
+  selL.innerHTML = '<option value="">Todos</option>' + leitos.map(l => `<option>${l}</option>`).join('');
+  selL.value = lAtual;
+}
+function filtrados() {
+  const ano = $('f-ano').value, de = $('f-de').value, ate = $('f-ate').value, leito = $('f-leito').value;
+  return BASE.filter(r => r.data.startsWith(ano) && (!de || r.data >= de) && (!ate || r.data <= ate) && (!leito || r.leito === leito));
+}
+
+// ---------- Agregações ----------
+function porDia(rows) {
+  const m = new Map();
+  rows.forEach(r => {
+    if (!m.has(r.data)) m.set(r.data, { data: r.data, chaveSE: r.chaveSE, se: r.se, ano: r.ano, resp: 0, clin: 0, inf: 0, total: 0 });
+    const d = m.get(r.data); d.total++;
+    if (r.ocupacao !== null) { d.inf++; r.perfil === 'Respiratório' ? d.resp += r.ocupacao : d.clin += r.ocupacao; }
+  });
+  return [...m.values()];
+}
+function porSE(rows) {
+  const dias = porDia(rows).filter(d => d.inf > 0);
+  const m = new Map();
+  dias.forEach(d => {
+    if (!m.has(d.chaveSE)) m.set(d.chaveSE, { chave: d.chaveSE, se: d.se, ano: d.ano, dias: 0, resp: 0, clin: 0, ver: 0, ama: 0, vrd: 0, azu: 0, obR: 0, obC: 0, inicio: d.data });
+    const s = m.get(d.chaveSE); s.dias++; s.resp += d.resp; s.clin += d.clin;
+  });
+  rows.forEach(r => {
+    const s = m.get(r.chaveSE); if (!s) return;
+    if (r.vermelho !== null || r.amarelo !== null || r.verde !== null || r.azul !== null) { s.ver += r.vermelho || 0; s.ama += r.amarelo || 0; s.vrd += r.verde || 0; s.azu += r.azul || 0; }
+    if (r.obitos) r.perfil === 'Respiratório' ? s.obR += r.obitos : s.obC += r.obitos;
+  });
+  return [...m.values()].sort((a, b) => a.chave - b.chave).map(s => Object.assign(s, {
+    mResp: s.resp / s.dias, mClin: s.clin / s.dias,
+    triTot: s.ver + s.ama + s.vrd + s.azu,
+  }));
+}
+function sazonal(s) {
+  const [m1, m2] = CFG.MESES_SAZONAIS;
+  const ini = dataLocal(s.inicio); const fim = new Date(ini); fim.setDate(fim.getDate() + 6);
+  const mes = (d) => d.getMonth() + 1;
+  return (mes(ini) >= m1 && mes(ini) <= m2) || (mes(fim) >= m1 && mes(fim) <= m2);
+}
+
+// ---------- Gráficos ----------
+const faixaSazonal = {
+  id: 'faixaSazonal',
+  beforeDatasetsDraw(chart, _a, opts) {
+    if (!opts || !opts.flags) return;
+    const { ctx, chartArea: ca, scales: { x } } = chart;
+    ctx.save(); ctx.fillStyle = css('--sazonal');
+    opts.flags.forEach((f, i) => {
+      if (!f) return;
+      const w = x.getPixelForValue(1) - x.getPixelForValue(0);
+      ctx.fillRect(x.getPixelForValue(i) - w / 2, ca.top, w, ca.bottom - ca.top);
+    });
+    ctx.restore();
+  },
+};
+Chart.register(faixaSazonal);
+
+function base(tipo, extra = {}) {
+  Chart.defaults.color = css('--text-secondary');
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  return Object.assign({
+    responsive: true, maintainAspectRatio: false, animation: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { display: false }, tooltip: { padding: 10, boxPadding: 4, usePointStyle: true } },
+    scales: {
+      x: { grid: { display: false }, border: { color: css('--borda') } },
+      y: { beginAtZero: true, grid: { color: css('--grade') }, border: { display: false } },
+    },
+  }, extra);
+}
+function desenharGrafico(id, cfg) {
+  if (graficos[id]) graficos[id].destroy();
+  graficos[id] = new Chart($(id), cfg);
+}
+const linha = (label, data, cor) => ({ label, data, borderColor: cor, backgroundColor: cor, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, pointHoverBorderWidth: 2, pointHoverBorderColor: css('--surface-1'), tension: 0.25 });
+const barra = (label, data, cor, extra = {}) => Object.assign({ label, data, backgroundColor: cor, borderRadius: 4, borderSkipped: 'start', borderColor: css('--surface-1'), borderWidth: 1, maxBarThickness: 28 }, extra);
+
+function desenhar() {
+  const rows = filtrados();
+  if (!rows.length) { $('conteudo').style.display = 'none'; $('vazio').style.display = 'block'; $('vazio').textContent = 'Nenhum dado no período selecionado.'; return; }
+  $('conteudo').style.display = 'block'; $('vazio').style.display = 'none';
+  const ses = porSE(rows);
+  const rotSE = ses.map(s => 'SE ' + s.se);
+  const flags = ses.map(sazonal);
+
+  // Tiles
+  const ult = ses[ses.length - 1], ant = ses[ses.length - 2];
+  $('t-se').textContent = ult.se;
+  const fimSE = dataLocal(ult.inicio); fimSE.setDate(fimSE.getDate() + 6);
+  const ultDia = rows.filter(r => r.ocupacao !== null).map(r => r.data).sort().pop();
+  $('t-se-sub').textContent = `Último lançamento: ${ultDia.split('-').reverse().join('/')}`;
+  $('t-resp').textContent = fmt(ult.mResp, 1);
+  if (ant) {
+    const v = (ult.mResp - ant.mResp) / (ant.mResp || 1) * 100;
+    $('t-resp-sub').innerHTML = `pacientes/dia na SE ${ult.se} · <b class="${v > 0 ? 'sobe' : 'desce'}">${v > 0 ? '▲' : '▼'} ${fmt(Math.abs(v), 0)}%</b> vs SE ${ant.se}`;
+  } else $('t-resp-sub').textContent = `pacientes/dia na SE ${ult.se}`;
+  const triUlt = ses.slice().reverse().find(s => s.triTot > 0);
+  if (triUlt) {
+    $('t-va').textContent = fmt((triUlt.vrd + triUlt.azu) / triUlt.triTot * 100, 0) + '%';
+    $('t-va-sub').textContent = `${fmt(triUlt.vrd + triUlt.azu)} de ${fmt(triUlt.triTot)} pacientes-dia na SE ${triUlt.se}`;
+  } else { $('t-va').textContent = '–'; $('t-va-sub').textContent = 'sem classificação no período'; }
+  const obR = ses.reduce((a, s) => a + s.obR, 0), obC = ses.reduce((a, s) => a + s.obC, 0);
+  $('t-ob').textContent = fmt(obR + obC);
+  $('t-ob-sub').textContent = `${fmt(obR)} respiratório · ${fmt(obC)} clínico`;
+  const dias = porDia(rows);
+  const ult7 = dias.slice(-7);
+  const inf = ult7.reduce((a, d) => a + d.inf, 0), tot = ult7.reduce((a, d) => a + d.total, 0);
+  $('t-comp').textContent = fmt(inf / tot * 100, 0) + '%';
+  $('t-comp-sub').textContent = `das linhas nos últimos 7 dias com dados`;
+
+  // Ocupação por SE
+  desenharGrafico('g-se', { type: 'line', data: { labels: rotSE, datasets: [linha('Respiratório', ses.map(s => +s.mResp.toFixed(1)), css('--resp')), linha('Clínico', ses.map(s => +s.mClin.toFixed(1)), css('--clin'))] },
+    options: base('line', { plugins: { legend: { display: false }, faixaSazonal: { flags }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${fmt(c.parsed.y, 1)} pacientes/dia` } } } }) });
+  $('tab-se').innerHTML = '<table><tr><th>Semana</th><th>Início</th><th>Dias com dados</th><th>Resp. (média/dia)</th><th>Clín. (média/dia)</th><th>% verde+azul</th><th>Óbitos</th></tr>' +
+    ses.map(s => `<tr><td>SE ${s.se}</td><td>${s.inicio.split('-').reverse().join('/')}</td><td>${s.dias}</td><td>${fmt(s.mResp, 1)}</td><td>${fmt(s.mClin, 1)}</td><td>${s.triTot ? fmt((s.vrd + s.azu) / s.triTot * 100, 0) + '%' : '–'}</td><td>${s.obR + s.obC}</td></tr>`).join('') + '</table>';
+
+  // Triagem
+  const pct = (k) => ses.map(s => s.triTot ? +(s[k] / s.triTot * 100).toFixed(1) : null);
+  const optTri = base('bar', {
+    scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, max: 100, grid: { color: css('--grade') }, border: { display: false }, ticks: { callback: (v) => v + '%' } } },
+    plugins: { legend: { display: false }, faixaSazonal: { flags }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${fmt(c.parsed.y, 0)}%` } } },
+  });
+  desenharGrafico('g-tri', { type: 'bar', data: { labels: rotSE, datasets: [
+    barra('Vermelho', pct('ver'), css('--vermelho'), { borderRadius: 0 }), barra('Amarelo', pct('ama'), css('--amarelo'), { borderRadius: 0 }),
+    barra('Verde', pct('vrd'), css('--verde'), { borderRadius: 0 }), barra('Azul', pct('azu'), css('--azul'), { borderRadius: { topLeft: 4, topRight: 4 } }),
+  ] }, options: optTri });
+
+  // Por leito
+  const leitos = [...new Set(rows.map(r => r.leito))];
+  const media = (l, p) => {
+    const v = rows.filter(r => r.leito === l && r.perfil === p && r.ocupacao !== null);
+    return v.length ? +(v.reduce((a, r) => a + r.ocupacao, 0) / v.length).toFixed(1) : null;
+  };
+  desenharGrafico('g-leito', { type: 'bar', data: { labels: leitos, datasets: [barra('Respiratório', leitos.map(l => media(l, 'Respiratório')), css('--resp')), barra('Clínico', leitos.map(l => media(l, 'Clínico')), css('--clin'))] },
+    options: base('bar', { indexAxis: 'y', interaction: { mode: 'index', intersect: false, axis: 'y' }, scales: { x: { beginAtZero: true, grid: { color: css('--grade') }, border: { display: false } }, y: { grid: { display: false } } },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${fmt(c.parsed.x, 1)} pacientes/dia` } } } }) });
+
+  // Diário
+  const dInf = dias.filter(d => d.inf > 0);
+  desenharGrafico('g-dia', { type: 'line', data: { labels: dInf.map(d => d.data.slice(8) + '/' + d.data.slice(5, 7)), datasets: [linha('Respiratório', dInf.map(d => d.resp), css('--resp'))] },
+    options: base('line', { scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } }, y: { beginAtZero: true, grid: { color: css('--grade') }, border: { display: false } } },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` Respiratório: ${fmt(c.parsed.y)} pacientes` } } } }) });
+
+  // Óbitos
+  desenharGrafico('g-ob', { type: 'bar', data: { labels: rotSE, datasets: [barra('Respiratório', ses.map(s => s.obR), css('--resp'), { borderRadius: 0 }), barra('Clínico', ses.map(s => s.obC), css('--clin'), { borderRadius: { topLeft: 4, topRight: 4 } })] },
+    options: base('bar', { scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 }, grid: { color: css('--grade') }, border: { display: false } } },
+      plugins: { legend: { display: false }, faixaSazonal: { flags } } }) });
+
+  // Lotação (só quando a capacidade estiver configurada)
+  const cap = CFG.CAPACIDADE || {};
+  const comCap = Object.keys(cap).filter(k => cap[k]);
+  if (comCap.length && ultDia && BASE.some(r => r.data === ultDia && comCap.includes(r.leito) && r.ocupacao !== null)) {
+    const doDia = BASE.filter(r => r.data === ultDia);
+    const linhasLot = comCap.map(l => {
+      const inf = doDia.filter(r => r.leito === l && r.ocupacao !== null);
+      const oc = inf.reduce((a, r) => a + r.ocupacao, 0);
+      return { l, oc, cap: cap[l], tx: oc / cap[l] * 100, inf: inf.length > 0 };
+    }).filter(x => x.inf);
+    const tot = linhasLot.reduce((a, x) => a + x.oc, 0), totCap = linhasLot.reduce((a, x) => a + x.cap, 0);
+    $('lot-desc').textContent = `${ultDia.split('-').reverse().join('/')} · ocupação geral ${fmt(tot / totCap * 100, 0)}% (${fmt(tot)} pacientes em ${fmt(totCap)} leitos). Acima de 100% indica superlotação.`;
+    $('tab-lotacao').innerHTML = '<table><tr><th>Setor</th><th>Pacientes</th><th>Leitos</th><th>Taxa de ocupação</th></tr>' +
+      linhasLot.map(x => `<tr><td>${x.l}</td><td>${fmt(x.oc)}</td><td>${fmt(x.cap)}</td><td class="${x.tx > 100 ? 'falta' : ''}">${fmt(x.tx, 0)}%${x.tx > 100 ? ' ▲ superlotado' : ''}</td></tr>`).join('') + '</table>';
+    $('card-lotacao').style.display = 'block';
+  } else $('card-lotacao').style.display = 'none';
+
+  // Completude
+  const ult14 = porDia(BASE.filter(r => r.data.startsWith($('f-ano').value))).slice(-14).reverse();
+  $('tab-comp').innerHTML = '<table><tr><th>Data</th><th>Semana</th><th>Linhas informadas</th><th>Resp.</th><th>Clín.</th></tr>' +
+    ult14.map(d => `<tr><td>${d.data.split('-').reverse().join('/')}</td><td>SE ${d.se}</td><td class="${d.inf < d.total ? 'falta' : ''}">${d.inf} de ${d.total}</td><td>${d.inf ? fmt(d.resp) : '–'}</td><td>${d.inf ? fmt(d.clin) : '–'}</td></tr>`).join('') + '</table>';
+}
+
+// ---------- Eventos ----------
+if (/github\.io$/.test(location.hostname)) $('voltar').hidden = false;
+['f-ano', 'f-de', 'f-ate', 'f-leito'].forEach(id => $(id).addEventListener('change', desenhar));
+$('b-limpar').addEventListener('click', () => { $('f-de').value = ''; $('f-ate').value = ''; $('f-leito').value = ''; desenhar(); });
+$('b-atualizar').addEventListener('click', buscar);
+$('arquivo').addEventListener('change', async (e) => { const f = e.target.files[0]; if (f) carregarTexto(await f.text(), 'Arquivo ' + f.name); });
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => BASE.length && desenhar());
+buscar();
+if (CFG.URL_DADOS && CFG.ATUALIZAR_MINUTOS > 0) setInterval(buscar, CFG.ATUALIZAR_MINUTOS * 60000);
+</script>
+</body>
+</html>
