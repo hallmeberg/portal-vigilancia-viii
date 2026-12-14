@@ -10,12 +10,12 @@ window.PAINEL_CONFIG = {
   // Leitos operacionais por setor. Quando preenchidos, o painel calcula a taxa de
   // ocupação e marca superlotação (acima de 100%). Deixe null se não souber.
   CAPACIDADE: {
-    'PSI INTERNAMENTO': null,
-    'PSI OBSERVAÇÃO': null,
-    'UTI PED': null,
-    'Nova UTI PED': null,
-    'UTI NEO': null,
-    'UCInco Externo': null,
-    'PEDIATRIA': null,
+    'PSI INTERNAMENTO': 6, // sala vermelha: 3 clínicos + 3 respiratórios
+    'PSI OBSERVAÇÃO': null, // a informar (sem distinção resp./clínico)
+    'UTI PED': 10,
+    'Nova UTI PED': null, // a informar
+    'UTI NEO': 10, // 2 para respiratórios e/ou isolamento
+    'UCInco Externo': 43,
+    'PEDIATRIA': 35, // 16 clínicos + 19 respiratórios
   },
 };
