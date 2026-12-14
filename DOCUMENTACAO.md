@@ -81,14 +81,14 @@ Depois de editar, envie o `index.html` para a branch `main` do repositório. O G
 
 - [ ] Confirmar datas da reunião do GT Regional de Arboviroses (25/11) e da CIR (09/12)
 - [ ] Trocar o link da Portaria SES-PE nº 660/2022 pelo link oficial do Diário Oficial de PE
-- [ ] Liberar o painel de Sazonalidade dos Vírus Respiratórios quando estiver pronto
+- [x] Liberar o painel de Sazonalidade dos Vírus Respiratórios (14/12/2026)
 - [x] Painel de Violência (VIVA) liberado em 26/11/2026
 - [ ] Manter público o link do painel no Claude (ATT)
 
 ## 6. Histórico de alterações
 
 ### 14/12/2026
-- **Painel de Sazonalidade dos Vírus Respiratórios** publicado em `painel-sazonalidade/`, com a identidade visual do portal. Mostra a ocupação pediátrica e a classificação de risco do Hospital Dom Malan, lançadas diariamente pelo hospital em um formulário Google. O card do portal continua "em construção" até o link dos dados ser ligado em `config.js`. Detalhes em [painel-sazonalidade/LEIAME.md](painel-sazonalidade/LEIAME.md).
+- **Painel de Sazonalidade dos Vírus Respiratórios** publicado em `painel-sazonalidade/`, com a identidade visual do portal. Mostra a ocupação pediátrica e a classificação de risco do Hospital Dom Malan, lançadas diariamente pelo hospital em um formulário Google. O formulário foi implantado como app da Web, o histórico de 2026 (2.860 linhas) foi carregado na planilha e o card foi liberado. Detalhes em [painel-sazonalidade/LEIAME.md](painel-sazonalidade/LEIAME.md).
 
 ### 08/12/2026
 - **Página de atualização do Painel de Arboviroses** em `painel-arboviroses/atualizacao/`: outra pessoa pode atualizar o painel e a aba "Notificação por unidade" pelo navegador, enviando os DBF (processados só no computador dela) e publicando com o próprio token do GitHub. Precisa ser colaboradora do repositório. O CNES dos 7 municípios passou a ficar guardado em `notificacao/gerador/cnes_viii.json` e o gerador em Python aceita esse arquivo.

@@ -2,7 +2,7 @@
 // O painel busca os dados em  URL_DADOS + "?dados=json".
 // Deixe vazio para usar só a importação manual de arquivo.
 window.PAINEL_CONFIG = {
-  URL_DADOS: '',
+  URL_DADOS: 'https://script.google.com/macros/s/AKfycbwcoHMCUxOaOpNEXv02itG1dSNvbJYx-rqdhZHhgtGTcKaMlvsWQokUM1Udrl-q2yX9/exec',
   // Meses do período sazonal (1 = jan). Plano SES-PE: março a agosto.
   MESES_SAZONAIS: [3, 8],
   // Atualiza os dados sozinho a cada N minutos (0 desliga).
