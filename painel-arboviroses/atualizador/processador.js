@@ -8,6 +8,7 @@
   const MUNS = Object.values(MUN).concat([REG]);
   const AGRAVOS = ['Dengue', 'Chikungunya', 'Zika'];
   const agravoDe = (id) => { id = (id || '').replace('.', '').toUpperCase(); return id.startsWith('A90') ? 'Dengue' : id === 'A920' || id === 'A92' ? 'Chikungunya' : id === 'A928' ? 'Zika' : null; };
+  const ANOS_ABERTOS = 2; // ano corrente e o anterior; os demais ficam congelados
   const LIM_MEDIA = 101, LIM_ALTA = 300, Z = 1.96, SEMANAS_ALERTA = 4, DIAS_OPORTUNO = 60, DIAS_DUP = 30, SEMANAS_CONSOLIDACAO = 3;
   const UF = { '11': 'Rondônia', '12': 'Acre', '13': 'Amazonas', '14': 'Roraima', '15': 'Pará', '16': 'Amapá', '17': 'Tocantins', '21': 'Maranhão', '22': 'Piauí', '23': 'Ceará', '24': 'Rio Grande do Norte', '25': 'Paraíba', '26': 'Pernambuco (outras regiões)', '27': 'Alagoas', '28': 'Sergipe', '29': 'Bahia', '31': 'Minas Gerais', '32': 'Espírito Santo', '33': 'Rio de Janeiro', '35': 'São Paulo', '41': 'Paraná', '42': 'Santa Catarina', '43': 'Rio Grande do Sul', '50': 'Mato Grosso do Sul', '51': 'Mato Grosso', '52': 'Goiás', '53': 'Distrito Federal' };
   const CAMPOS = ['NU_NOTIFIC', 'ID_AGRAVO', 'DT_NOTIFIC', 'NU_ANO', 'ID_MUNICIP', 'DT_SIN_PRI', 'DT_NASC', 'FONETICA_N', 'NU_IDADE_N', 'CS_SEXO', 'CS_GESTANT', 'CS_RACA', 'SG_UF', 'ID_MN_RESI', 'CLASSI_FIN', 'CRITERIO', 'EVOLUCAO', 'DT_ENCERRA', 'HOSPITALIZ', 'SOROTIPO', 'CLINC_CHIK', 'NDUPLIC_N'];
@@ -282,8 +283,10 @@
 
   const ORDEM = (a, b) => cmpTxt(a.agravo, b.agravo) || cmpTxt(a.municipio, b.municipio) || (a.ano - b.ano) || ((a.se || 0) - (b.se || 0));
 
-  /* arquivos: [{nome, buffer}] na ordem de envio; base: dados atuais (ou null); POP: {municipio:{ano:pop}} */
-  function atualizar(arquivos, base, POP, aviso, fechadoAte) {
+  /* arquivos: [{nome, buffer}] na ordem de envio; base: dados atuais (ou null); POP: {municipio:{ano:pop}}
+     Ficam abertos os ANOS_ABERTOS últimos anos (o da notificação mais recente e o anterior); os demais são congelados.
+     fechadoAteMin: limite gravado no painel; o limite nunca volta para trás. */
+  function atualizar(arquivos, base, POP, aviso, fechadoAteMin) {
     const lidos = arquivos.map((a) => ({ nome: a.nome, regs: (a.regs ? a.regs : lerDBF(a.buffer)).filter((r) => agravoDe(r.ID_AGRAVO)) }));
     if (!lidos.some((l) => l.regs.length)) throw new Error('nenhuma ficha de dengue, chikungunya ou zika nos arquivos');
     const resumoArq = lidos.map((l) => {
@@ -298,18 +301,32 @@
     // cobertura: agravo × ano de notificação dos arquivos enviados
     const cobertura = new Set();
     for (const l of lidos) for (const r of l.regs) { const ag = agravoDe(r.ID_AGRAVO); if (/^\d{4}$/.test(r.NU_ANO)) cobertura.add(k(ag, +r.NU_ANO)); }
+    // anos abertos: o da notificação mais recente (arquivos ou painel) e o anterior
+    const ultBase0 = base && base.extracao && base.extracao[0] ? Date.parse(base.extracao[0].data_ultima_notificacao) : 0;
+    const hoje = Date.now() + DIA; // datas de notificação no futuro (erro de digitação) não contam
+    const ultTodos = Math.max(ultBase0, ...regs.map((r) => (r.notif && r.notif <= hoje ? r.notif : 0)));
+    const anoRef = semanaEpi(ultTodos)[0];
+    const fechadoAte = Math.max(anoRef - ANOS_ABERTOS, fechadoAteMin || 0);
     // anos fechados não mudam: arquivos desses anos são ignorados
     const ignorados = [];
     if (fechadoAte) for (const c of [...cobertura]) { const [ag, y] = c.split('\u0001'); if (+y <= fechadoAte) { cobertura.delete(c); ignorados.push(ag + ' ' + y); } }
     ignorados.sort();
-    if (!cobertura.size) return { nadaParaAtualizar: true, ignorados, arquivos: resumoArq };
+    if (!cobertura.size) return { nadaParaAtualizar: true, ignorados, arquivos: resumoArq, fechado_ate: fechadoAte };
+    // aviso: ano anterior ainda aberto sem arquivo -> fichas com sintomas nele ficam de fora
+    if (aviso) {
+      const falta = AGRAVOS.filter((a) => cobertura.has(k(a, anoRef)) && fechadoAte < anoRef - 1 && !cobertura.has(k(a, anoRef - 1)));
+      if (falta.length) {
+        const perde = regs.filter((r) => r.res7 && !r.dup2 && falta.includes(r.agravo) && +r.NU_ANO === anoRef && r.ano === anoRef - 1).length;
+        aviso(`Faltam os arquivos de ${anoRef - 1} (${falta.join(', ')}). O painel deixa ${anoRef - 1} e ${anoRef} abertos: envie os dois anos juntos. Sem ${anoRef - 1}, esse ano não recebe os encerramentos novos` + (perde ? ` e ${perde} ficha(s) notificada(s) em ${anoRef} com sintomas em ${anoRef - 1} ficam fora do painel.` : '.'));
+      }
+    }
     let ult = Math.max(...regs.filter((r) => cobertura.has(k(r.agravo, +r.NU_ANO))).map((r) => r.notif || 0));
     const ultBase = base && base.extracao && base.extracao[0] ? Date.parse(base.extracao[0].data_ultima_notificacao) : 0;
     if (ultBase > ult) ult = ultBase;
     const [ANO_ATUAL, SE_ATUAL] = semanaEpi(ult);
     const precisa = new Set([...cobertura].map((s) => +s.split('\u0001')[1]).concat([ANO_ATUAL]));
     const faltam = [...precisa].filter((y) => Object.values(MUN).some((m) => !(POP[m] && POP[m][y])));
-    if (faltam.length) return { faltaPopulacao: faltam.sort(), arquivos: resumoArq, ignorados };
+    if (faltam.length) return { faltaPopulacao: faltam.sort(), arquivos: resumoArq, ignorados, fechado_ate: fechadoAte };
     POP[REG] = {}; for (const y of Object.keys(POP[Object.values(MUN)[0]])) POP[REG][y] = Object.values(MUN).reduce((s, m) => s + (POP[m][y] || 0), 0);
     const F = fatias(regs, cobertura, POP, ANO_ATUAL, SE_ATUAL);
     const B = {};
@@ -322,7 +339,7 @@
     derivar(B, POP, ANO_ATUAL, SE_ATUAL, iso(ult));
     const anosCob = [...cobertura].map((s) => s.split('\u0001')).sort((a, b) => cmpTxt(a[0], b[0]) || (+a[1] - +b[1]));
     const conf = B.resumo.filter((r) => r.municipio === REG && r.ano === ANO_ATUAL).map((r) => ({ agravo: r.agravo, notificados: r.notificados, provaveis: r.provaveis, confirmados: r.confirmados, incidencia: r.incidencia }));
-    return { base: B, arquivos: resumoArq, ignorados, cobertura: anosCob, conferencia: conf, ano_atual: ANO_ATUAL, se_atual: SE_ATUAL, data_ultima: iso(ult) };
+    return { base: B, fechado_ate: fechadoAte, arquivos: resumoArq, ignorados, cobertura: anosCob, conferencia: conf, ano_atual: ANO_ATUAL, se_atual: SE_ATUAL, data_ultima: iso(ult) };
   }
 
   const api = { atualizar, lerDBF, normalizar, MUN, REG };

@@ -60,7 +60,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 
   <section class="passo" id="p2">
     <h2><span class="num">2</span>Arquivos do Sinan</h2>
-    <p>Exporte o <b>ano corrente</b> de dengue e chikungunya (Sinan Online: DENGON e CHIKON) e de zika (Sinan Net: NINDINET), por <b>residência</b>, Regional VIII, com chave fonética e data de nascimento. Na virada do ano, envie também os arquivos do ano anterior até ele ser encerrado.</p>
+    <p>Exporte o <b>ano corrente e o ano anterior</b> (hoje, 2025 e 2026) de dengue e chikungunya (Sinan Online: DENGON e CHIKON) e de zika (Sinan Net: NINDINET), por <b>residência</b>, Regional VIII, com chave fonética e data de nascimento. São 6 arquivos: os dois anos ficam abertos e são recalculados juntos; os anos mais antigos ficam congelados.</p>
     <div class="solta" id="solta" tabindex="0" role="button" aria-label="Escolher arquivos DBF">Arraste os arquivos DBF para cá ou <u>clique para escolher</u></div>
     <input type="file" id="fDbf" accept=".dbf,.DBF" multiple hidden>
     <ul class="lista" id="lDbf"></ul>
@@ -158,7 +158,7 @@ async function conferir() {
     const avisos = [];
     const r = ArboProc.atualizar(lidos, structuredClone(B), POP, (x) => avisos.push(x), D.fechado_ate);
     const arqs = `<ul style="margin:6px 0 0;padding-left:18px">${r.arquivos.map((a) => `<li>${esc(a.nome)}: ${fmt(a.fichas)} fichas de ${esc(a.agravos.join(', '))} (${esc(a.anos.join(', '))})</li>`).join('')}</ul>`;
-    if (r.nadaParaAtualizar) throw new Error(`Os arquivos só têm anos fechados (até ${D.fechado_ate}), que não mudam mais. Exporte o ano corrente.${arqs}`);
+    if (r.nadaParaAtualizar) throw new Error(`Os arquivos só têm anos fechados (até ${r.fechado_ate}), que não mudam mais. Exporte o ano corrente e o anterior.${arqs}`);
     if (r.faltaPopulacao) { pedirPopulacao(r.faltaPopulacao); etapa('', null); $('#bConf').disabled = false; return; }
 
     const antes = new Map(B.resumo.filter((x) => x.municipio === ArboProc.REG && x.ano === r.ano_atual).map((x) => [x.agravo, x]));
@@ -166,7 +166,7 @@ async function conferir() {
     const pop = {}; Object.keys(POP).filter((x) => x !== ArboProc.REG).forEach((x) => { pop[x] = POP[x]; });
     const base = {}; for (const n in r.base) base[n] = compactar(r.base[n]);
     const quando = new Date().toISOString();
-    const dados = { versao: 1, fechado_ate: D.fechado_ate, populacao: pop, mapa: D.mapa, atualizado_em: quando, base };
+    const dados = { versao: 1, fechado_ate: r.fechado_ate, populacao: pop, mapa: D.mapa, atualizado_em: quando, base };
     const htmlPainel = modP.replace('@@DADOS@@', () => JSON.stringify(dados).replace(/</g, '\\u003c'));
     const versao = JSON.stringify({ atualizado_em: quando, data_ultima_notificacao: r.data_ultima, anos_recalculados: r.cobertura.map((c) => c.join(' ')) }, null, 2) + '\n';
 
@@ -187,7 +187,7 @@ async function conferir() {
     r.conferencia.forEach((c) => { const a = antes.get(c.agravo); if (a && a.provaveis > 20 && c.provaveis < a.provaveis * 0.8) alerta.push(`${esc(c.agravo)}: os casos prováveis caíram de ${fmt(a.provaveis)} para ${fmt(c.provaveis)}. Confira se a exportação foi por residência e com todos os municípios da Regional VIII.`); });
     avisos.forEach((a) => alerta.push(esc(a)));
     if (erroNotif) alerta.push(`A aba de notificação por unidade não pôde ser recalculada (${esc(erroNotif)}). Só o painel será publicado.`);
-    let h = `<div class="msg ok">Conferência pronta. Notificações até <b>${dataBR(r.data_ultima)}</b> (semana ${r.se_atual} de ${r.ano_atual}). Anos recalculados: ${esc(r.cobertura.map((c) => c.join(' ')).join(', '))}.${r.ignorados && r.ignorados.length ? ` Ignorados por serem anos fechados: ${esc(r.ignorados.join(', '))}.` : ''}</div>`;
+    let h = `<div class="msg ok">Conferência pronta. Notificações até <b>${dataBR(r.data_ultima)}</b> (semana ${r.se_atual} de ${r.ano_atual}). Anos recalculados: ${esc(r.cobertura.map((c) => c.join(' ')).join(', '))}. Anos abertos: ${r.fechado_ate + 1} e ${r.ano_atual}.${r.ignorados && r.ignorados.length ? ` Ignorados por serem anos fechados: ${esc(r.ignorados.join(', '))}.` : ''}</div>`;
     h += `<p style="margin:12px 0 0"><b>Arquivos lidos</b></p>${arqs}`;
     h += alerta.map((a) => `<div class="msg aviso">${a}</div>`).join('');
     h += `<p style="margin:14px 0 0"><b>VIII GERES, ${r.ano_atual}: antes → depois</b></p><div class="scroll"><table><thead><tr><th>Agravo</th><th class="n">Notificados</th><th class="n">Casos prováveis</th><th class="n">Confirmados</th><th class="n">Incidência por 100 mil</th></tr></thead><tbody>${r.conferencia.map((c) => { const a = antes.get(c.agravo) || {}; return `<tr><td>${esc(c.agravo)}</td><td class="n">${fmt(a.notificados)} → <b>${fmt(c.notificados)}</b></td><td class="n">${fmt(a.provaveis)} → <b>${fmt(c.provaveis)}</b></td><td class="n">${fmt(a.confirmados)} → <b>${fmt(c.confirmados)}</b></td><td class="n">${String(c.incidencia).replace('.', ',')}</td></tr>`; }).join('')}</tbody></table></div>`;

@@ -28,12 +28,13 @@ const lidos = arquivos.map((f) => { const b = fs.readFileSync(f); return { nome:
 const avisos = [];
 const r = P.atualizar(lidos, structuredClone(B), POP, (x) => avisos.push(x), D.fechado_ate);
 console.log('Arquivos:'); r.arquivos.forEach((a) => console.log(`  ${a.nome}: ${a.fichas} fichas de ${a.agravos.join(', ')} (${a.anos.join(', ')})`));
-if (r.ignorados && r.ignorados.length) console.log(`Ignorados (anos fechados até ${D.fechado_ate}): ${r.ignorados.join(', ')}`);
+if (r.ignorados && r.ignorados.length) console.log(`Ignorados (anos fechados até ${r.fechado_ate}): ${r.ignorados.join(', ')}`);
 avisos.forEach((a) => console.log('Aviso: ' + a));
 if (r.nadaParaAtualizar) { console.error('Só há anos fechados nos arquivos: nada a atualizar.'); process.exit(2); }
 if (r.faltaPopulacao) { console.error('Falta a população de ' + r.faltaPopulacao.join(', ') + '. Use --populacao pop.json.'); process.exit(3); }
 
 const antes = new Map(B.resumo.filter((x) => x.municipio === P.REG && x.ano === r.ano_atual).map((x) => [x.agravo, x]));
+console.log(`Anos abertos: ${r.fechado_ate + 1} a ${r.ano_atual} (fechados até ${r.fechado_ate}).`);
 console.log(`Anos recalculados: ${r.cobertura.map((c) => c.join(' ')).join(', ')}. Notificações até ${r.data_ultima} (SE ${r.se_atual} de ${r.ano_atual}).`);
 console.log('VIII GERES – agravo: notificados | prováveis | confirmados (antes → depois) | incidência');
 r.conferencia.forEach((c) => { const a = antes.get(c.agravo) || {}; console.log(`  ${c.agravo}: ${a.notificados ?? '—'} → ${c.notificados} | ${a.provaveis ?? '—'} → ${c.provaveis} | ${a.confirmados ?? '—'} → ${c.confirmados} | ${c.incidencia}`); });
@@ -42,7 +43,7 @@ if (simular) { console.log('(simulação: nada gravado)'); process.exit(0); }
 const pop = {}; Object.keys(POP).filter((x) => x !== P.REG).forEach((x) => { pop[x] = POP[x]; });
 const base = {}; for (const n in r.base) base[n] = compactar(r.base[n]);
 const quando = new Date().toISOString();
-const dados = { versao: 1, fechado_ate: D.fechado_ate, populacao: pop, mapa: D.mapa, atualizado_em: quando, base };
+const dados = { versao: 1, fechado_ate: r.fechado_ate, populacao: pop, mapa: D.mapa, atualizado_em: quando, base };
 const modelo = fs.readFileSync(path.join(__dirname, 'modelo.html'), 'utf8');
 const json = JSON.stringify(dados).replace(/</g, '\\u003c');
 fs.writeFileSync(path.join(PASTA, 'index.html'), modelo.replace('@@DADOS@@', () => json));

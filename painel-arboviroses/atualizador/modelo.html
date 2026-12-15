@@ -289,9 +289,8 @@ table.tab { width: 100%; border-collapse: collapse; font-size: 13.5px; font-vari
       </dl></details>
       <details class="det"><summary>Como atualizar</summary><dl>
         <dt>Quem pode</dt><dd>A equipe da Vigilância em Saúde envia os arquivos exportados ao Claude, que recalcula os indicadores com as regras abaixo e publica a nova versão do painel no GitHub. O painel não tem mais botão de atualização.</dd>
-        <dt>Rotina</dt><dd>Exporte o ano corrente de dengue e de chikungunya (Sinan Online) e de zika (Sinan Net), por residência, Regional VIII, e envie os arquivos DBF. O ano inteiro, porque encerramentos e reclassificações mudam fichas antigas.</dd>
-        <dt>Anos fechados</dt><dd>Os anos até <span data-x="fechado_ate">—</span> estão fechados: arquivos desses anos são ignorados e a série não muda.</dd>
-        <dt>Virada para o ano novo</dt><dd>Enquanto o ano que terminou não for encerrado, envie os arquivos dele junto com os do ano novo.</dd>
+        <dt>Rotina</dt><dd>Exporte o ano corrente e o ano anterior de dengue e de chikungunya (Sinan Online) e de zika (Sinan Net), por residência, Regional VIII, e envie os arquivos DBF. Os anos inteiros, porque encerramentos e reclassificações mudam fichas antigas.</dd>
+        <dt>Anos abertos</dt><dd>Ficam abertos sempre os dois últimos anos (o corrente e o anterior), recalculados juntos a cada atualização. Assim, fichas notificadas em janeiro com sintomas em dezembro entram no ano dos sintomas. Os anos até <span data-x="fechado_ate">—</span> estão fechados: arquivos desses anos são ignorados e a série não muda. Na virada, o mais antigo dos dois é fechado automaticamente.</dd>
         <dt>Virada do ano</dt><dd>Na primeira atualização do ano novo, informe a população dos 7 municípios para esse ano.</dd>
       </dl></details>
       <details class="det"><summary>Zika</summary><dl><dt>Ficha</dt><dd>A ficha de notificação/conclusão do Sinan Net não tem hospitalização, sinais de alarme, gravidade nem sorotipo: essas partes ficam ocultas quando a zika está selecionada.</dd><dt>Diagrama</dt><dd>Com casos raros, qualquer caso isolado passa do limite superior; serve como sinal para investigar.</dd></dl></details>

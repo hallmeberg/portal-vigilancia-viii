@@ -26,7 +26,7 @@ Filtros: agravo, ano (início dos sintomas) e município de residência. As tabe
 
 Endereço: https://hallmeberg.github.io/portal-vigilancia-viii/painel-arboviroses/atualizacao/ (não há link no painel; a página não aparece em buscadores).
 
-A pessoa responsável precisa ser **colaboradora** do repositório (Settings → Collaborators → Add people) e ter um **token clássico** do GitHub com a permissão `public_repo`. Na página: cola o token, envia os DBF (DENGON, CHIKON, NINDINET do ano corrente, por residência, Regional VIII), clica em **Conferir** (vê os totais antes → depois) e em **Publicar**. A página recalcula o painel e a aba "Notificação por unidade" de uma vez e publica tudo num único commit em nome da pessoa. Os DBF são lidos só no navegador; vão para o GitHub apenas o `index.html`, o `versao.json`, o `notificacao/index.html` e, se ela enviar um CNES novo (opcional), o `notificacao/gerador/cnes_viii.json`. As regras são as mesmas do atualizador abaixo (`atualizador/processador.js` e `notificacao/gerador/notificacao.js`).
+A pessoa responsável precisa ser **colaboradora** do repositório (Settings → Collaborators → Add people) e ter um **token clássico** do GitHub com a permissão `public_repo`. Na página: cola o token, envia os DBF (DENGON, CHIKON, NINDINET do ano corrente e do anterior, por residência, Regional VIII), clica em **Conferir** (vê os totais antes → depois) e em **Publicar**. A página recalcula o painel e a aba "Notificação por unidade" de uma vez e publica tudo num único commit em nome da pessoa. Os DBF são lidos só no navegador; vão para o GitHub apenas o `index.html`, o `versao.json`, o `notificacao/index.html` e, se ela enviar um CNES novo (opcional), o `notificacao/gerador/cnes_viii.json`. As regras são as mesmas do atualizador abaixo (`atualizador/processador.js` e `notificacao/gerador/notificacao.js`).
 
 Arquivos da página: `atualizacao/index.html` (tela) e `atualizacao/github.js` (leitura e publicação pela API do GitHub).
 
@@ -34,7 +34,7 @@ Arquivos da página: `atualizacao/index.html` (tela) e `atualizacao/github.js` (
 
 O painel **não tem mais botão de atualização**. A atualização é feita pelo Claude, na conversa do projeto "PAINEL ARBOVIROSES":
 
-1. Exporte o **ano corrente** de dengue e chikungunya (Sinan Online, arquivos DENGON e CHIKON) e de zika (Sinan Net, arquivo NINDINET; as fichas de outros agravos são ignoradas), por **residência**, **Regional VIII**, com chave fonética e data de nascimento.
+1. Exporte o **ano corrente e o anterior** de dengue e chikungunya (Sinan Online, arquivos DENGON e CHIKON) e de zika (Sinan Net, arquivo NINDINET; as fichas de outros agravos são ignoradas), por **residência**, **Regional VIII**, com chave fonética e data de nascimento.
 2. Envie os arquivos DBF na conversa e peça a atualização.
 3. O Claude recalcula o painel com o atualizador desta pasta, confere os totais da VIII GERES (antes → depois) e publica o `index.html` e o `versao.json` no repositório.
 4. Em 1 a 2 minutos o link oficial mostra os dados novos.
@@ -72,8 +72,8 @@ O gerador lê as fichas do ano mais recente notificadas por unidades dos 7 munic
 
 ## Regras importantes
 
-- **Anos fechados:** 2016 a 2025 estão congelados. Arquivos desses anos são ignorados, com aviso.
-- **Virada do ano:** enquanto 2026 não for encerrado, envie os arquivos de 2026 junto com os de 2027. Quando 2026 for encerrado, o limite de anos fechados precisa passar para 2026 (campo `fechado_ate` do bloco de dados do `index.html`).
+- **Dois anos abertos:** ficam sempre abertos o ano corrente e o anterior (hoje 2025 e 2026; em 2027, 2026 e 2027). Envie os arquivos **dos dois anos** a cada atualização (6 DBF): assim as fichas notificadas em janeiro com sintomas em dezembro entram no ano dos sintomas e o ano anterior recebe os encerramentos tardios. Se faltar o ano anterior, o atualizador e a página avisam.
+- **Anos fechados:** os anteriores (hoje 2016 a 2024) estão congelados; arquivos desses anos são ignorados, com aviso. O limite (`fechado_ate`) é calculado sozinho pela data da notificação mais recente (ano dela − 2) e nunca volta para trás: na primeira atualização com fichas de 2027, 2025 fecha automaticamente.
 - **População:** se faltar a população de um ano, o atualizador para e pede os 7 valores (opção `--populacao`), que ficam gravados no painel.
 - **Caso provável:** todo notificado, exceto descartado. Incidência por 100 mil habitantes, com a população da tabela da VIII GERES.
 
@@ -83,6 +83,10 @@ O gerador lê as fichas do ano mais recente notificadas por unidades dos 7 munic
 - A versão no Claude não é mais atualizada; use sempre este endereço.
 
 ## Histórico
+
+### 15/12/2026
+- Passam a ficar abertos sempre os **dois últimos anos** (2025 e 2026). Antes, 2025 estava fechado e as fichas notificadas em 2026 com sintomas na última semana de 2025 não entravam em nenhum dos dois anos. Os números publicados não mudaram; 2025 será recalculado na próxima atualização com os arquivos de 2025 e 2026.
+- O limite de anos fechados agora é automático (ano da notificação mais recente − 2), e a página de atualização avisa quando falta o arquivo do ano anterior.
 
 ### 03/12/2026
 - Base de 2026 atualizada: notificações até 01/12/2026 (SE 48). Dengue 1.411 casos prováveis (antes 1.371), chikungunya 53 (antes 51) e zika 6 (antes 4) na VIII GERES.
