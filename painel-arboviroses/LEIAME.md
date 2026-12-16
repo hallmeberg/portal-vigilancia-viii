@@ -16,6 +16,7 @@ Painel de dengue, chikungunya e zika dos 7 municípios da VIII Região de Saúde
 | Gravidade e laboratório | Sinais de alarme, dengue grave, hospitalização, óbitos, critério de confirmação, classificação e sorotipos |
 | Qualidade dos dados | Encerramento oportuno, fichas em aberto, inconsistências, duplicidades e residentes de fora notificados na região |
 | Notificação por unidade | Ranking das unidades notificadoras por município, mapa de calor das notificações e unidades silenciosas ou com baixa notificação perto de polos notificadores, com prioridade de visita (página própria em `notificacao/`, carregada dentro da aba) |
+| Pendências no Sinan | Faixa de alerta abaixo dos filtros (município escolhido) e tabela por município na aba Qualidade dos dados: possíveis duplicidades, encerramento vencendo em até 10 dias ou vencido, óbitos em aberto e PQA-VS (indicador 8). Só contagens; os prazos são recontados pela data do dia |
 | Notas e método | Definições, regras de tratamento das bases e rotina de atualização |
 
 Filtros: agravo, ano (início dos sintomas) e município de residência. As tabelas têm botão **Baixar CSV**.
@@ -70,6 +71,20 @@ python3 gerar.py --cnes tbEstabelecimentoAAAAMM.csv DENGON....dbf CHIKON....dbf 
 
 O gerador lê as fichas do ano mais recente notificadas por unidades dos 7 municípios, cruza `ID_UNIDADE` com o CNES e grava `notificacao/index.html` só com contagens por unidade (nenhum dado de paciente). Critérios: silenciosa = nenhuma ficha no ano; baixa = 1 a 3; polo = unidade do mesmo município com 10 fichas ou mais; P1 = UBS a até 3 km de um polo com 10 ou mais casos do seu bairro notificados por outras unidades; P2 = UBS a até 3 km de um polo; P3 = UBS rural ou mais distante; hospitais/serviços especializados e saúde indígena à parte. Coordenadas do CNES fora do município são trocadas pela mediana das unidades do mesmo bairro ou deixadas fora do mapa.
 
+## Pendências para os municípios (a cada atualização)
+
+Toda atualização, pela página ou pelo Claude, procura nas fichas dos anos abertos (residentes dos 7 municípios):
+
+| Pendência | Regra |
+|---|---|
+| Possível duplicidade | Mesma chave fonética, mesma data de nascimento e mesmo agravo, com sintomas até 30 dias de diferença (a mesma regra que o painel usa para não contar em dobro). Em cada grupo, "Manter (sugestão)" é a ficha de classificação mais específica; as outras ficam "Avaliar exclusão". Quem decide e exclui no Sinan é o município. |
+| Encerramento | Ficha em aberto (sem data de encerramento) cujo prazo de 60 dias da notificação vence em até 10 dias, ou já venceu. |
+| Óbitos | Evolução 2, 3 ou 4, ou data do óbito preenchida. Prazo de 60 dias da notificação. PQA-VS, indicador 8 (Portaria GM/MS nº 6.878/2025): óbitos suspeitos de dengue e chikungunya encerrados em até 60 dias da notificação, qualquer que seja a classificação final; meta de 75%. |
+
+- **Planilha (Excel)**, abas Resumo, Óbitos, Encerramento e Duplicidades, com número da notificação, unidade notificadora (nome pelo CNES), datas, nome do paciente e da mãe (quando a exportação traz), município de notificação e de residência. **Tem dados pessoais**: na página de atualização ela é gerada e baixada só no computador de quem atualiza (passo 4); pelo Claude, é gravada fora do repositório (`--pendencias PASTA`; o atualizador recusa gravar dentro do repositório). Nunca vai para o GitHub.
+- **Painel**: recebe só as contagens por município de residência e agravo (fichas em aberto agrupadas pela data do prazo), no campo `pendencias` do bloco de dados. Assim os prazos "vence em até 10 dias" são recontados pela data em que a página é aberta.
+- Código: `atualizador/pendencias.js` (regras, planilha e contagens; sem bibliotecas externas), usado pela página de atualização e pelo `atualizar.js`.
+
 ## Regras importantes
 
 - **Dois anos abertos:** ficam sempre abertos o ano corrente e o anterior (hoje 2025 e 2026; em 2027, 2026 e 2027). Envie os arquivos **dos dois anos** a cada atualização (6 DBF): assim as fichas notificadas em janeiro com sintomas em dezembro entram no ano dos sintomas e o ano anterior recebe os encerramentos tardios. Se faltar o ano anterior, o atualizador e a página avisam.
@@ -83,6 +98,10 @@ O gerador lê as fichas do ano mais recente notificadas por unidades dos 7 munic
 - A versão no Claude não é mais atualizada; use sempre este endereço.
 
 ## Histórico
+
+### 15/12/2026 (noite)
+- **Pendências para os municípios** a cada atualização: possíveis duplicidades, fichas com encerramento vencendo em até 10 dias ou vencido e óbitos com o prazo do PQA-VS. A página de atualização ganhou o passo 4 (resumo por município e planilha Excel para baixar); o `atualizar.js` grava a mesma planilha fora do repositório.
+- Painel: faixa de alerta de pendências abaixo dos filtros e tabela "Pendências no Sinan para os municípios" na aba Qualidade dos dados. Aparecem a partir da próxima atualização da base.
 
 ### 15/12/2026
 - Passam a ficar abertos sempre os **dois últimos anos** (2025 e 2026). Antes, 2025 estava fechado e as fichas notificadas em 2026 com sintomas na última semana de 2025 não entravam em nenhum dos dois anos. Os números publicados não mudaram; 2025 será recalculado na próxima atualização com os arquivos de 2025 e 2026.

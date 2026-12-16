@@ -104,6 +104,16 @@ table.tab { width: 100%; border-collapse: collapse; font-size: 13.5px; font-vari
 .tab tbody tr:hover td { background: color-mix(in srgb, var(--ag) 8%, transparent); }
 .tab tr.tot td { font-weight: 700; }
 .tab tr.sel td { background: color-mix(in srgb, var(--ag) 15%, transparent); }
+/* pendências do Sinan */
+.alertas { background: var(--panel); border: 1px solid var(--line); border-left: 6px solid var(--pe-amarelo); border-radius: var(--r); padding: 12px 16px; display: grid; gap: 6px; }
+.alertas.urg { border-left-color: var(--pe-vermelho); }
+.alertas[hidden] { display: none; }
+.alertas .tt { margin: 0; font-weight: 700; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+.alertas .tt small { font-weight: 400; color: var(--muted); font-size: 13px; }
+.alertas ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; font-size: 14.5px; }
+.alertas b.v { color: var(--bad); } .alertas b.a { color: color-mix(in srgb, #a06b00 80%, var(--fg)); }
+.alertas .btn { justify-self: start; margin-top: 2px; }
+.tab td.cv { color: var(--bad); font-weight: 700; } .tab td.ca { color: color-mix(in srgb, #a06b00 80%, var(--fg)); font-weight: 700; }
 .selo { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: #fff; white-space: nowrap; }
 
 /* notas */
@@ -134,6 +144,8 @@ table.tab { width: 100%; border-collapse: collapse; font-size: 13.5px; font-vari
     <button class="btn" type="button" id="limpar">Limpar filtros</button>
     <p class="meta">Sinan Online, notificações até <b data-x="data_ultima_notificacao" data-f="data">—</b>. As semanas <b data-x="se_consolidacao_inicio">—</b> a <b data-x="se_atual">—</b> de <b data-x="ano_atual">—</b> ainda estão em consolidação. <span id="atualizado"></span></p>
   </div>
+
+  <div class="alertas" id="alertas" role="status" hidden></div>
 
   <nav class="abas" role="tablist" aria-label="Páginas do painel">
     <button class="aba" role="tab" type="button" data-aba="visao-geral">Visão geral</button>
@@ -243,6 +255,13 @@ table.tab { width: 100%; border-collapse: collapse; font-size: 13.5px; font-vari
 
   <!-- QUALIDADE -->
   <section class="pag" id="qualidade" role="tabpanel" hidden>
+    <div class="cartao" id="c-pend">
+      <div class="topo"><div><h2>Pendências no Sinan para os municípios</h2>
+        <p class="nota">Agravo selecionado, fichas notificadas nos anos abertos (<span id="pend-anos">—</span>) de residentes de cada município, conforme a base de <b id="pend-ref">—</b>; os prazos são contados até hoje. Encerramento: 60 dias da notificação. Óbitos: evolução 2, 3 ou 4 ou data do óbito; o PQA-VS (indicador 8) cobra que <span data-c="meta_pqa">—</span> dos óbitos suspeitos de dengue e chikungunya sejam encerrados em até 60 dias. Os nomes e números das fichas estão na planilha de pendências, enviada aos municípios pela VIII GERES.</p></div>
+        <button class="btn baixar" type="button" data-tabela="pendencias" hidden>Baixar CSV</button></div>
+      <div class="tabbox"><table class="tab"><thead><tr><th>Município</th><th>Possíveis duplicidades (fichas a avaliar)</th><th>Encerramento vence em até 10 dias</th><th>Encerramento vencido</th><th>Óbitos em aberto</th><th>Óbitos vencidos ou em até 10 dias</th><th>PQA-VS <span data-x="ano_atual">—</span>: encerrados em 60 dias</th><th>Ainda no prazo</th></tr></thead><tbody id="t-pend"></tbody></table></div>
+      <p class="nota" id="pend-vazio" hidden>As pendências aparecem a partir da próxima atualização da base.</p>
+    </div>
     <div class="cartao">
       <div class="topo"><div><h2>Indicadores de qualidade da vigilância</h2>
         <p class="nota">Agravo e ano selecionados. Encerramento oportuno é a ficha encerrada em até <span data-c="dias">—</span> dias da notificação, entre as encerradas.</p></div>
@@ -283,6 +302,7 @@ table.tab { width: 100%; border-collapse: collapse; font-size: 13.5px; font-vari
       <details class="det"><summary>Tratamento das bases</summary><dl>
         <dt>Fora da região</dt><dd>Fichas de residentes de outras regiões ou estados ficam fora dos indicadores e aparecem em Qualidade dos dados.</dd>
         <dt>Duplicidades</dt><dd>Mesma chave fonética do nome, mesma data de nascimento e mesmo agravo, com sintomas até <span data-c="dup">—</span> dias de diferença: fica a ficha com a classificação mais específica.</dd>
+        <dt>Pendências</dt><dd>A cada atualização, a VIII GERES gera uma planilha nominal (fora do painel) com as possíveis duplicidades, as fichas em aberto cujo prazo de encerramento (60 dias da notificação) vence em até 10 dias ou já venceu, e os óbitos com o prazo do PQA-VS (indicador 8, Portaria GM/MS nº 6.878/2025: óbitos suspeitos de dengue e chikungunya encerrados em até 60 dias da notificação, qualquer que seja a classificação final; meta de 75%). O painel mostra só as contagens por município de residência. Duplicidade é sinal para avaliar: a decisão de excluir uma ficha é do município.</dd>
         <dt>Idade</dt><dd>Quando a data de nascimento é igual à de sintomas (idade de 0 dias digitada por engano), a idade é tratada como ignorada.</dd>
         <dt>Chikungunya 2016</dt><dd>Fichas migradas do Sinan Net vieram com classificação 1 (confirmado) e 2 (descartado), convertidas em 13 e 5, conforme a Nota Informativa do Sinan Online 3.0.</dd>
         <dt>Privacidade</dt><dd>Os arquivos DBF são processados fora do painel, na rotina de atualização. A página publicada guarda somente contagens: nenhum nome, endereço, telefone ou Cartão SUS.</dd>
@@ -333,6 +353,23 @@ table.tab { width: 100%; border-collapse: collapse; font-size: 13.5px; font-vari
   const B = {}; for (const n in DADOS.base) B[n] = expandir(DADOS.base[n]);
   const EXT = B.extracao[0];
   const FECHADO = DADOS.fechado_ate || null;
+  const PEND = DADOS.pendencias && DADOS.pendencias.linhas ? DADOS.pendencias : null;
+  const META_PQA = 75, AVISO = 10;
+  const hojeISO = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
+  const somaDias = (s, n) => { const t = Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) + n * 864e5; return new Date(t).toISOString().slice(0, 10); };
+  const limite10 = somaDias(hojeISO, AVISO);
+  function pendDe(mun, ag) {
+    const o = { dup: 0, grupos: 0, enc10: 0, encV: 0, obA: 0, obU: 0, pqaDen: 0, pqaNum: 0, pqaPrazo: 0 };
+    if (!PEND) return o;
+    for (const x of PEND.linhas) {
+      if (x.agravo !== ag || (mun !== REG && x.municipio !== mun)) continue;
+      if (x.tipo === 'duplicidade') { o.dup += x.n; o.grupos += x.n2; }
+      else if (x.tipo === 'encerramento') { if (x.prazo < hojeISO) o.encV += x.n; else if (x.prazo <= limite10) o.enc10 += x.n; }
+      else if (x.tipo === 'obito') { o.obA += x.n; if (x.prazo <= limite10) o.obU += x.n; if (x.ano === EXT.ano_atual && x.prazo >= hojeISO) o.pqaPrazo += x.n; }
+      else if (x.tipo === 'pqa' && x.ano === EXT.ano_atual) { o.pqaDen += x.n; o.pqaNum += x.n2; }
+    }
+    return o;
+  }
   const idxResumo = new Map(B.resumo.map((r) => [r.agravo + '|' + r.ano + '|' + r.municipio, r]));
 
   // ---------------------------------------------------------------- estado
@@ -343,7 +380,7 @@ table.tab { width: 100%; border-collapse: collapse; font-size: 13.5px; font-vari
   const linha = () => idxResumo.get(st.agravo + '|' + st.ano + '|' + st.municipio);
 
   // ---------------------------------------------------------------- textos fixos e da extração
-  const CONST = { baixa: 'até ' + f1(LIM.media - 0.1), media: f1(LIM.media) + ' a ' + f1(LIM.alta - 0.1), alta: f1(LIM.alta) + ' ou mais', semanas: String(SEMANAS_ALERTA), dias: String(DIAS_OPORTUNO), dup: String(DIAS_DUP), z: f2(Z) };
+  const CONST = { meta_pqa: '75%', baixa: 'até ' + f1(LIM.media - 0.1), media: f1(LIM.media) + ' a ' + f1(LIM.alta - 0.1), alta: f1(LIM.alta) + ' ou mais', semanas: String(SEMANAS_ALERTA), dias: String(DIAS_OPORTUNO), dup: String(DIAS_DUP), z: f2(Z) };
   $$('[data-c]').forEach((el) => { el.textContent = CONST[el.dataset.c] || '—'; });
   $$('[data-x]').forEach((el) => { const v = el.dataset.x === 'fechado_ate' ? FECHADO : EXT[el.dataset.x]; el.textContent = v === undefined || v === null ? '—' : el.dataset.f === 'data' ? fData(v) : String(v); });
   if (DADOS.atualizado_em) { const d = new Date(DADOS.atualizado_em); $('#atualizado').textContent = `Base atualizada em ${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.`; }
@@ -518,6 +555,44 @@ table.tab { width: 100%; border-collapse: collapse; font-size: 13.5px; font-vari
       d.map((r) => r.municipio === REG ? 'tot' : ''), null);
   }
 
+  // ---------------------------------------------------------------- pendências do Sinan
+  const linhasPend = () => Object.values(MUNS_NOME).sort((a, b) => a.localeCompare(b, 'pt-BR')).concat([REG]).map((m) => Object.assign({ municipio: m }, pendDe(m, st.agravo)));
+  const MUNS_NOME = {}; B.resumo.forEach((r) => { if (r.municipio !== REG) MUNS_NOME[r.municipio] = r.municipio; });
+  function tabPend() {
+    $('#pend-vazio').hidden = !!PEND;
+    $('#pend-ref').textContent = PEND ? fData(PEND.data_ref) : '—';
+    $('#pend-anos').textContent = PEND ? PEND.anos.join(' e ') : '—';
+    if (!PEND) { $('#t-pend').replaceChildren(); return; }
+    const d = linhasPend(), pq = st.agravo !== 'Zika';
+    const td = (v, cls) => { const e = document.createElement('span'); e.textContent = fInt(v); if (v > 0 && cls) e.dataset.c = cls; return e; };
+    preencher($('#t-pend'), d.map((r) => [r.municipio, td(r.dup, 'ca'), td(r.enc10, 'cv'), td(r.encV, 'ca'), td(r.obA, 'ca'), td(r.obU, 'cv'),
+      !pq ? 'não se aplica' : r.pqaDen ? `${fInt(r.pqaNum)} de ${fInt(r.pqaDen)} (${f1(r.pqaNum / r.pqaDen * 100)}%)` : '—', pq ? fInt(r.pqaPrazo) : '—']),
+      d.map((r) => r.municipio === REG ? 'tot' : r.municipio === st.municipio ? 'sel' : ''), (i) => set({ municipio: st.municipio === d[i].municipio ? REG : d[i].municipio }));
+    $$('#t-pend span[data-c]').forEach((e) => e.parentElement.classList.add(e.dataset.c));
+  }
+  function alertas() {
+    const el = $('#alertas');
+    if (!PEND) { el.hidden = true; return; }
+    const itens = [];
+    let urg = false;
+    for (const ag of ORD_AG) {
+      const o = pendDe(st.municipio, ag), p = [];
+      if (o.obU) { urg = true; p.push(`<b class="v">${fInt(o.obU)} óbito(s)</b> com prazo de encerramento vencido ou em até ${AVISO} dias${o.obA > o.obU ? ` (de ${fInt(o.obA)} em aberto)` : ''}`); }
+      else if (o.obA) p.push(`<b class="a">${fInt(o.obA)} óbito(s)</b> em aberto`);
+      if (o.enc10) { urg = true; p.push(`<b class="v">${fInt(o.enc10)} ficha(s)</b> com encerramento vencendo em até ${AVISO} dias`); }
+      if (o.encV) p.push(`<b class="a">${fInt(o.encV)}</b> já vencida(s), ainda em aberto`);
+      if (o.dup) p.push(`<b class="a">${fInt(o.dup)} possível(is) duplicidade(s)</b> a avaliar`);
+      if (ag !== 'Zika' && o.pqaDen && o.pqaNum / o.pqaDen * 100 < META_PQA) p.push(`PQA-VS ${EXT.ano_atual}: ${fInt(o.pqaNum)} de ${fInt(o.pqaDen)} óbitos encerrados em 60 dias (meta ${META_PQA}%)${o.pqaPrazo ? `, ${fInt(o.pqaPrazo)} ainda no prazo` : ''}`);
+      if (p.length) itens.push(`<li><b>${ag}:</b> ${p.join(' · ')}.</li>`);
+    }
+    if (!itens.length) { el.hidden = true; return; }
+    const nome = st.municipio === REG ? 'VIII GERES (todos os municípios)' : st.municipio;
+    el.className = 'alertas' + (urg ? ' urg' : '');
+    el.innerHTML = `<p class="tt">⚠ Pendências no Sinan: ${nome} <small>base de ${fData(PEND.data_ref)}, fichas de ${PEND.anos.join(' e ')}; prazos contados até hoje</small></p><ul>${itens.join('')}</ul><button class="btn" type="button" id="ver-pend">Ver por município</button>`;
+    el.hidden = false;
+    $('#ver-pend').onclick = () => { aba = 'qualidade'; history.replaceState(null, '', '#qualidade'); desenhar(); $('#c-pend').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  }
+
   // ---------------------------------------------------------------- situação: diagrama e calor
   function diagrama(el) {
     el.replaceChildren();
@@ -665,11 +740,12 @@ table.tab { width: 100%; border-collapse: collapse; font-size: 13.5px; font-vari
     $$('.so-zika').forEach((e) => { e.hidden = st.agravo !== 'Zika'; });
     $$('.nao-zika').forEach((e) => { e.hidden = st.agravo === 'Zika'; });
     numeros();
+    alertas();
     if (aba === 'visao-geral') { curva($('#g-curva')); mapa($('#g-mapa')); tabMun(); }
     if (aba === 'situacao-atual') { tabSit(); diagrama($('#g-diag')); calor($('#g-calor')); }
     if (aba === 'perfil') { piramide($('#g-piramide')); barrasH($('#g-raca'), perfilDe('Raça/cor').map((r) => ({ rotulo: r.categoria, valor: r.provaveis })), { cor: AG[st.agravo], unid: 'casos prováveis' }); barrasH($('#g-gest'), perfilDe('Gestante').map((r) => ({ rotulo: r.categoria, valor: r.provaveis })), { cor: '#c2185b', unid: 'gestantes' }); }
     if (aba === 'gravidade') { barrasH($('#g-classif'), B.classificacao_laboratorio.filter((r) => r.grupo === 'Classificação' && r.agravo === st.agravo && r.ano === st.ano && r.municipio === st.municipio).sort((a, b) => a.ordem - b.ordem).map((r) => ({ rotulo: r.categoria, valor: r.n, cor: CLS_COR[r.categoria] })), { cor: '#888', unid: 'fichas' }); if (st.agravo === 'Dengue') sorotipos($('#g-soro')); }
-    if (aba === 'qualidade') { tabQual(); fora($('#g-fora')); }
+    if (aba === 'qualidade') { tabPend(); tabQual(); fora($('#g-fora')); }
   }
   let largura = 0, tmr = null;
   new ResizeObserver(() => { const w = $('.arb').clientWidth; if (Math.abs(w - largura) < 4) return; largura = w; clearTimeout(tmr); tmr = setTimeout(desenhar, 120); }).observe($('.arb'));
@@ -683,6 +759,7 @@ table.tab { width: 100%; border-collapse: collapse; font-size: 13.5px; font-vari
   const TABELAS = {
     municipios: () => ({ nome: `indicadores_${st.agravo}_${st.ano}.csv`, cab: ['Município', 'População', 'Notificados', 'Prováveis', 'Incidência', 'Classe', 'Confirmados', '% descartados', 'Hospitalizados', 'Óbitos'], linhas: linhasMun().map((r) => [r.municipio, r.populacao, r.notificados, r.provaveis, r.incidencia, r.classe_incidencia, r.confirmados, r.pct_descartados, r.hospitalizados, r.obitos]) }),
     situacao: () => ({ nome: `sinalizacao_${st.agravo}_${EXT.ano_atual}_SE${EXT.se_ref_inicio}-${EXT.se_ref_fim}.csv`, cab: ['Município', 'Prováveis 4 SE', 'Mesmas SE do ano anterior', 'Variação %', 'Incidência 4 SE', 'Semanas seguidas acima do ano anterior', 'Incidência acumulada no ano', 'Semanas acima do limite (4 SE)', 'Diagrama de controle', 'Sinalização'], linhas: linhasSit().map((r) => [r.municipio, r.provaveis_4se, r.provaveis_4se_ano_anterior, r.variacao_pct, r.incidencia_4se, r.semanas_consecutivas_acima_ano_anterior, r.incidencia_ano_atual, r.semanas_acima_limite_4se, r.posicao_canal, r.sinalizacao]) }),
+    pendencias: () => ({ nome: `pendencias_${st.agravo}_${PEND ? PEND.data_ref : ''}.csv`, cab: ['Município de residência', 'Possíveis duplicidades (fichas a avaliar)', 'Encerramento vence em até 10 dias', 'Encerramento vencido', 'Óbitos em aberto', 'Óbitos vencidos ou em até 10 dias', `PQA-VS ${EXT.ano_atual}: óbitos notificados`, `PQA-VS ${EXT.ano_atual}: encerrados em 60 dias`, 'Óbitos ainda no prazo'], linhas: PEND ? linhasPend().map((r) => [r.municipio, r.dup, r.enc10, r.encV, r.obA, r.obU, r.pqaDen, r.pqaNum, r.pqaPrazo]) : [] }),
     qualidade: () => ({ nome: `qualidade_${st.agravo}_${st.ano}.csv`, cab: ['Município', 'Notificados', '% encerramento oportuno', 'Fichas em aberto', 'Inconclusivos', '% raça/cor ignorada', 'Data de sintomas inconsistente', 'Idade inconsistente', 'Duplicidades removidas'], linhas: linhasQual().map((r) => [r.municipio, r.notificados, r.pct_encerramento_oportuno, r.abertos, r.inconclusivos, r.pct_raca_ignorada, r.data_sintomas_inconsistente, r.idade_inconsistente, r.duplicidades_removidas]) }),
   };
   // fora do Claude (GitHub Pages): download normal do navegador

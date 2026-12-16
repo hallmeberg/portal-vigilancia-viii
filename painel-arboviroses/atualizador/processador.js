@@ -11,7 +11,8 @@
   const ANOS_ABERTOS = 2; // ano corrente e o anterior; os demais ficam congelados
   const LIM_MEDIA = 101, LIM_ALTA = 300, Z = 1.96, SEMANAS_ALERTA = 4, DIAS_OPORTUNO = 60, DIAS_DUP = 30, SEMANAS_CONSOLIDACAO = 3;
   const UF = { '11': 'Rondônia', '12': 'Acre', '13': 'Amazonas', '14': 'Roraima', '15': 'Pará', '16': 'Amapá', '17': 'Tocantins', '21': 'Maranhão', '22': 'Piauí', '23': 'Ceará', '24': 'Rio Grande do Norte', '25': 'Paraíba', '26': 'Pernambuco (outras regiões)', '27': 'Alagoas', '28': 'Sergipe', '29': 'Bahia', '31': 'Minas Gerais', '32': 'Espírito Santo', '33': 'Rio de Janeiro', '35': 'São Paulo', '41': 'Paraná', '42': 'Santa Catarina', '43': 'Rio Grande do Sul', '50': 'Mato Grosso do Sul', '51': 'Mato Grosso', '52': 'Goiás', '53': 'Distrito Federal' };
-  const CAMPOS = ['NU_NOTIFIC', 'ID_AGRAVO', 'DT_NOTIFIC', 'NU_ANO', 'ID_MUNICIP', 'DT_SIN_PRI', 'DT_NASC', 'FONETICA_N', 'NU_IDADE_N', 'CS_SEXO', 'CS_GESTANT', 'CS_RACA', 'SG_UF', 'ID_MN_RESI', 'CLASSI_FIN', 'CRITERIO', 'EVOLUCAO', 'DT_ENCERRA', 'HOSPITALIZ', 'SOROTIPO', 'CLINC_CHIK', 'NDUPLIC_N'];
+  const CAMPOS = ['NU_NOTIFIC', 'ID_AGRAVO', 'DT_NOTIFIC', 'NU_ANO', 'ID_MUNICIP', 'DT_SIN_PRI', 'DT_NASC', 'FONETICA_N', 'NU_IDADE_N', 'CS_SEXO', 'CS_GESTANT', 'CS_RACA', 'SG_UF', 'ID_MN_RESI', 'CLASSI_FIN', 'CRITERIO', 'EVOLUCAO', 'DT_ENCERRA', 'HOSPITALIZ', 'SOROTIPO', 'CLINC_CHIK', 'NDUPLIC_N',
+    'ID_UNIDADE', 'DT_OBITO', 'NM_PACIENT', 'NM_MAE_PAC']; // os quatro últimos só para a planilha de pendências (nunca vão para o painel)
   const DIA = 86400000;
 
   // ---------------------------------------------------------------- DBF
@@ -339,7 +340,7 @@
     derivar(B, POP, ANO_ATUAL, SE_ATUAL, iso(ult));
     const anosCob = [...cobertura].map((s) => s.split('\u0001')).sort((a, b) => cmpTxt(a[0], b[0]) || (+a[1] - +b[1]));
     const conf = B.resumo.filter((r) => r.municipio === REG && r.ano === ANO_ATUAL).map((r) => ({ agravo: r.agravo, notificados: r.notificados, provaveis: r.provaveis, confirmados: r.confirmados, incidencia: r.incidencia }));
-    return { base: B, fechado_ate: fechadoAte, arquivos: resumoArq, ignorados, cobertura: anosCob, conferencia: conf, ano_atual: ANO_ATUAL, se_atual: SE_ATUAL, data_ultima: iso(ult) };
+    return { base: B, fichas: regs, fechado_ate: fechadoAte, arquivos: resumoArq, ignorados, cobertura: anosCob, conferencia: conf, ano_atual: ANO_ATUAL, se_atual: SE_ATUAL, data_ultima: iso(ult) };
   }
 
   const api = { atualizar, lerDBF, normalizar, MUN, REG };

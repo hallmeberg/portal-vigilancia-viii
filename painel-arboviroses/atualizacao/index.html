@@ -40,6 +40,7 @@ th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line)}th{fon
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .scroll{overflow-x:auto}
 .barra{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin-top:8px}.barra span{display:block;height:100%;width:0;background:var(--azul);transition:width .2s}
+.cel-v{background:light-dark(#fdecea,#3a1717);color:var(--verm);font-weight:700}.cel-a{background:light-dark(#fff6db,#3a3016);font-weight:700}
 .pop{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}.pop label{font-size:14px;color:var(--muted);display:grid;gap:4px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -72,14 +73,20 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 
   <section class="passo" id="p3">
     <h2><span class="num">3</span>Conferir</h2>
-    <p>A página calcula tudo e mostra os totais antes e depois. Nada é publicado nesta etapa.</p>
+    <p>A página calcula tudo, mostra os totais antes e depois e procura as pendências dos municípios. Nada é publicado nesta etapa.</p>
     <div class="linha"><button id="bConf" class="pri" disabled>Conferir</button><span id="st3" class="dica"></span></div>
     <div class="barra" id="bar3" hidden><span></span></div>
     <div id="m3"></div>
   </section>
 
+  <section class="passo" id="pP">
+    <h2><span class="num">4</span>Pendências para os municípios</h2>
+    <p>Depois da conferência, aparecem aqui as fichas que pedem ação dos municípios: possíveis duplicidades, fichas em aberto com prazo de encerramento (60 dias) vencendo em até 10 dias ou já vencido, e óbitos (prazo do PQA-VS). Baixe a planilha e envie a cada município as linhas dele.</p>
+    <div id="mP"><p class="dica">Clique em Conferir primeiro.</p></div>
+  </section>
+
   <section class="passo" id="p4">
-    <h2><span class="num">4</span>Publicar</h2>
+    <h2><span class="num">5</span>Publicar</h2>
     <p>Se os números da conferência estiverem coerentes, publique. O painel mostra os dados novos em 1 a 2 minutos.</p>
     <div class="linha"><button id="bPub" class="pri" disabled>Publicar no painel</button><span id="st4" class="dica"></span></div>
     <div id="m4"></div>
@@ -89,6 +96,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 <script src="../atualizador/processador.js"></script>
 <script src="../notificacao/gerador/notificacao.js"></script>
+<script src="../atualizador/pendencias.js"></script>
 <script src="github.js"></script>
 <script>
 {
@@ -97,7 +105,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => (n === null || n === undefined || n === '') ? '—' : Number(n).toLocaleString('pt-BR');
 const msg = (el, tipo, html) => { $(el).innerHTML = html ? `<div class="msg ${tipo}">${html}</div>` : ''; };
-let cli = null, ramo = 'main', dbfs = [], cnesFile = null, pronto = null, popExtra = {};
+let cli = null, ramo = 'main', dbfs = [], cnesFile = null, pronto = null, popExtra = {}, pend = null;
 
 // ---------- token
 try { const t = localStorage.getItem('arbo_token') || sessionStorage.getItem('arbo_token'); if (t) { $('#token').value = t; $('#lembrar').checked = !!localStorage.getItem('arbo_token'); } } catch (e) {}
@@ -119,7 +127,7 @@ function addArquivos(lista) {
   for (const f of lista) { if (!/\.dbf$/i.test(f.name)) continue; dbfs = dbfs.filter((x) => x.name !== f.name); dbfs.push(f); }
   $('#lDbf').innerHTML = dbfs.map((f, i) => `<li><span>${esc(f.name)}</span><span>${fmt(Math.round(f.size / 1024))} KB · <a href="#" data-i="${i}">tirar</a></span></li>`).join('');
   if (dbfs.length) $('#p2').classList.add('feito'); else $('#p2').classList.remove('feito');
-  pronto = null; $('#bPub').disabled = true; msg('#m3', '', ''); msg('#m4', '', ''); habilita();
+  pronto = null; pend = null; $('#bPub').disabled = true; msg('#m3', '', ''); msg('#m4', '', ''); $('#mP').innerHTML = '<p class="dica">Clique em Conferir primeiro.</p>'; $('#pP').classList.remove('feito'); habilita();
 }
 $('#lDbf').addEventListener('click', (e) => { const a = e.target.closest('a[data-i]'); if (!a) return; e.preventDefault(); dbfs.splice(+a.dataset.i, 1); addArquivos([]); });
 const solta = $('#solta');
@@ -162,11 +170,15 @@ async function conferir() {
     if (r.faltaPopulacao) { pedirPopulacao(r.faltaPopulacao); etapa('', null); $('#bConf').disabled = false; return; }
 
     const antes = new Map(B.resumo.filter((x) => x.municipio === ArboProc.REG && x.ano === r.ano_atual).map((x) => [x.agravo, x]));
+    etapa('Procurando pendências (duplicidades, encerramento e óbitos)…', 0.4);
+    let erroPend = '';
+    try { pend = ArboPend.analisar(r.fichas, r.cobertura, ArboProc.MUN, JSON.parse(cnesTxt), new Date()); } catch (e) { pend = null; erroPend = e.message; }
+    mostrarPendencias(erroPend);
     const ultAntes = (B.extracao && B.extracao[0] && B.extracao[0].data_ultima_notificacao) || '';
     const pop = {}; Object.keys(POP).filter((x) => x !== ArboProc.REG).forEach((x) => { pop[x] = POP[x]; });
     const base = {}; for (const n in r.base) base[n] = compactar(r.base[n]);
     const quando = new Date().toISOString();
-    const dados = { versao: 1, fechado_ate: r.fechado_ate, populacao: pop, mapa: D.mapa, atualizado_em: quando, base };
+    const dados = { versao: 1, fechado_ate: r.fechado_ate, populacao: pop, mapa: D.mapa, atualizado_em: quando, base, pendencias: pend ? pend.painel : (D.pendencias || null) };
     const htmlPainel = modP.replace('@@DADOS@@', () => JSON.stringify(dados).replace(/</g, '\\u003c'));
     const versao = JSON.stringify({ atualizado_em: quando, data_ultima_notificacao: r.data_ultima, anos_recalculados: r.cobertura.map((c) => c.join(' ')) }, null, 2) + '\n';
 
@@ -199,6 +211,31 @@ async function conferir() {
     $('#st4').textContent = `Serão publicados ${arquivos.length} arquivos.`;
   } catch (e) { etapa('', null); msg('#m3', 'erro', e.message); }
   $('#bConf').disabled = !dbfs.length;
+}
+// ---------- pendências (a planilha tem dados pessoais: é gerada e baixada só neste computador)
+function mostrarPendencias(erro) {
+  if (!pend) { $('#mP').innerHTML = `<div class="msg erro">Não foi possível montar as pendências${erro ? ' (' + esc(erro) + ')' : ''}. O painel pode ser publicado mesmo assim.</div>`; return; }
+  const t = ArboPend.resumoTexto(pend), anos = pend.anos.join(' e ');
+  const muns = Object.values(ArboProc.MUN).sort((a, b) => a.localeCompare(b, 'pt-BR')).concat([ArboProc.REG]);
+  const soma = (m, c) => pend.resumo.filter((x) => x.municipio === m).reduce((s, x) => s + (x[c] || 0), 0);
+  const cel = (v, cls) => `<td class="n${v > 0 && cls ? ' ' + cls : ''}">${fmt(v)}</td>`;
+  const linhas = muns.map((m) => `<tr${m === ArboProc.REG ? ' style="font-weight:700"' : ''}><td>${esc(m)}</td>${cel(soma(m, 'dup_avaliar'), 'cel-a')}${cel(soma(m, 'enc_10'), 'cel-v')}${cel(soma(m, 'enc_venc'), 'cel-a')}${cel(soma(m, 'obitos_abertos'), 'cel-a')}${cel(soma(m, 'obitos_urgentes'), 'cel-v')}</tr>`).join('');
+  const pqa = pend.resumo.filter((x) => x.municipio === ArboProc.REG && x.pqa_den);
+  const pqaTxt = pqa.length ? ' PQA-VS ' + pend.ano_atual + ' (óbitos encerrados em até 60 dias, meta 75%): ' + pqa.map((x) => `${esc(x.agravo)} ${fmt(x.pqa_num)} de ${fmt(x.pqa_den)}${x.pqa_prazo ? `, ${fmt(x.pqa_prazo)} ainda no prazo` : ''}`).join('; ') + '.' : '';
+  const urg = t.enc_10 + t.obitos_urgentes;
+  let h = `<div class="msg ${urg || t.dup_avaliar ? 'aviso' : 'ok'}"><b>Situação em ${new Date().toLocaleDateString('pt-BR')}</b> (fichas de ${esc(anos)}, residentes dos 7 municípios): ` +
+    `${fmt(t.dup_avaliar)} ficha(s) em ${fmt(t.dup_grupos)} grupo(s) de possível duplicidade; ${fmt(t.enc_10)} ficha(s) com encerramento vencendo em até 10 dias e ${fmt(t.enc_venc)} já vencida(s); ` +
+    `${fmt(t.obitos_abertos)} óbito(s) em aberto, ${fmt(t.obitos_urgentes)} com prazo vencido ou em até 10 dias.${pqaTxt}</div>`;
+  h += `<div class="scroll"><table><thead><tr><th>Município de residência</th><th class="n">Possíveis duplicidades (fichas a avaliar)</th><th class="n">Encerramento em até 10 dias</th><th class="n">Encerramento vencido</th><th class="n">Óbitos em aberto</th><th class="n">Óbitos vencidos ou em até 10 dias</th></tr></thead><tbody>${linhas}</tbody></table></div>`;
+  h += `<div class="linha"><button id="bPlan" class="pri">Baixar planilha de pendências (Excel)</button></div>`;
+  h += `<p class="dica">A planilha tem as abas Resumo, Óbitos, Encerramento e Duplicidades, com número da notificação, unidade notificadora, datas${pend.tem_nome ? ', nome do paciente e da mãe' : ''} e município de notificação e de residência. <b>Tem dados pessoais:</b> é gerada só neste computador, não vai para o GitHub; envie a cada município apenas as linhas dele, por canal institucional. As contagens (sem nomes) aparecem no painel como alertas por município quando você publicar.</p>`;
+  $('#mP').innerHTML = h; $('#pP').classList.add('feito');
+  $('#bPlan').onclick = () => {
+    const bytes = ArboPend.planilha(pend);
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    const a = document.createElement('a'); a.href = url; a.download = `pendencias_arboviroses_VIII_GERES_${pend.data_ref}.xlsx`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
 }
 function pedirPopulacao(anos) {
   const muns = Object.values(ArboProc.MUN).sort((a, b) => a.localeCompare(b, 'pt-BR'));

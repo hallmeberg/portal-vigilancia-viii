@@ -1,0 +1,4 @@
+# Bases do Sinan e planilhas nominais nunca entram no repositório
+*.dbf
+*.DBF
+pendencias_*.xlsx

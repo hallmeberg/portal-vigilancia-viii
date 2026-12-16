@@ -3,14 +3,16 @@
    Uso:  node atualizar.js [--populacao pop.json] [--simular] ARQUIVO.dbf [ARQUIVO.dbf ...]
    Lê os dados agregados do index.html publicado, recalcula os anos (agravo × ano de notificação)
    cobertos pelos arquivos enviados (anos fechados são ignorados) e grava index.html e versao.json.
-   pop.json (só quando falta população de um ano): {"Afrânio": {"2027": 19000}, ...} */
+   pop.json (só quando falta população de um ano): {"Afrânio": {"2027": 19000}, ...}
+   --pendencias PASTA: onde gravar a planilha de pendências (dados pessoais; padrão: a pasta do primeiro DBF, nunca o repositório) */
 'use strict';
 const fs = require('fs'), path = require('path');
 const P = require('./processador.js');
+const Q = require('./pendencias.js');
 const PASTA = path.join(__dirname, '..');
 const args = process.argv.slice(2);
-let popArq = null, simular = false; const arquivos = [];
-for (let i = 0; i < args.length; i++) { if (args[i] === '--populacao') popArq = args[++i]; else if (args[i] === '--simular') simular = true; else arquivos.push(args[i]); }
+let popArq = null, simular = false, pastaPend = null; const arquivos = [];
+for (let i = 0; i < args.length; i++) { if (args[i] === '--populacao') popArq = args[++i]; else if (args[i] === '--pendencias') pastaPend = args[++i]; else if (args[i] === '--simular') simular = true; else arquivos.push(args[i]); }
 if (!arquivos.length) { console.error('Informe os arquivos DBF.'); process.exit(1); }
 
 const html = fs.readFileSync(path.join(PASTA, 'index.html'), 'utf8');
@@ -38,12 +40,26 @@ console.log(`Anos abertos: ${r.fechado_ate + 1} a ${r.ano_atual} (fechados até 
 console.log(`Anos recalculados: ${r.cobertura.map((c) => c.join(' ')).join(', ')}. Notificações até ${r.data_ultima} (SE ${r.se_atual} de ${r.ano_atual}).`);
 console.log('VIII GERES – agravo: notificados | prováveis | confirmados (antes → depois) | incidência');
 r.conferencia.forEach((c) => { const a = antes.get(c.agravo) || {}; console.log(`  ${c.agravo}: ${a.notificados ?? '—'} → ${c.notificados} | ${a.provaveis ?? '—'} → ${c.provaveis} | ${a.confirmados ?? '—'} → ${c.confirmados} | ${c.incidencia}`); });
-if (simular) { console.log('(simulação: nada gravado)'); process.exit(0); }
+// pendências para os municípios
+let pend = null;
+try {
+  const cnes = JSON.parse(fs.readFileSync(path.join(PASTA, 'notificacao', 'gerador', 'cnes_viii.json'), 'utf8'));
+  pend = Q.analisar(r.fichas, r.cobertura, P.MUN, cnes, new Date());
+  const t = Q.resumoTexto(pend);
+  console.log(`Pendências (${pend.anos.join(' e ')}): ${t.dup_avaliar} fichas em ${t.dup_grupos} grupos de possível duplicidade; encerramento: ${t.enc_10} vencendo em até 10 dias e ${t.enc_venc} vencidas; óbitos: ${t.obitos_abertos} em aberto, ${t.obitos_urgentes} vencidos ou em até 10 dias.`);
+  pend.resumo.filter((x) => x.municipio === P.REG && x.pqa_den).forEach((x) => console.log(`  PQA-VS ${pend.ano_atual} ${x.agravo}: ${x.pqa_num} de ${x.pqa_den} óbitos encerrados em até 60 dias (${x.pqa_prazo} ainda no prazo).`));
+  const pasta = path.resolve(pastaPend || path.dirname(path.resolve(arquivos[0])));
+  if (pasta.startsWith(path.resolve(PASTA, '..'))) throw new Error('a planilha tem dados pessoais e não pode ser gravada dentro do repositório; use --pendencias com outra pasta');
+  const arq = path.join(pasta, `pendencias_arboviroses_VIII_GERES_${pend.data_ref}.xlsx`);
+  fs.writeFileSync(arq, Q.planilha(pend));
+  console.log('Planilha de pendências (dados pessoais, não publicar): ' + arq);
+} catch (e) { console.log('Aviso: pendências não calculadas: ' + e.message); }
+if (simular) { console.log('(simulação: painel não gravado)'); process.exit(0); }
 
 const pop = {}; Object.keys(POP).filter((x) => x !== P.REG).forEach((x) => { pop[x] = POP[x]; });
 const base = {}; for (const n in r.base) base[n] = compactar(r.base[n]);
 const quando = new Date().toISOString();
-const dados = { versao: 1, fechado_ate: r.fechado_ate, populacao: pop, mapa: D.mapa, atualizado_em: quando, base };
+const dados = { versao: 1, fechado_ate: r.fechado_ate, populacao: pop, mapa: D.mapa, atualizado_em: quando, base, pendencias: pend ? pend.painel : (D.pendencias || null) };
 const modelo = fs.readFileSync(path.join(__dirname, 'modelo.html'), 'utf8');
 const json = JSON.stringify(dados).replace(/</g, '\\u003c');
 fs.writeFileSync(path.join(PASTA, 'index.html'), modelo.replace('@@DADOS@@', () => json));
