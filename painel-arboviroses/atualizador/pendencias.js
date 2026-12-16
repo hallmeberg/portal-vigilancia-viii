@@ -191,7 +191,7 @@ ${merges.length ? `<mergeCells count="${merges.length}">${merges.join('')}</merg
     const enc = new TextEncoder(), partes = [], central = []; let off = 0;
     const d = new Date(), dt = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xffff, dd = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xffff;
     for (const [nome, txt] of arquivos) {
-      const nb = enc.encode(nome), db = enc.encode(txt), c = crc32(db);
+      const nb = enc.encode(nome), db = typeof txt === 'string' ? enc.encode(txt) : txt, c = crc32(db);
       const h = new DataView(new ArrayBuffer(30));
       h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, dt, true); h.setUint16(12, dd, true);
       h.setUint32(14, c, true); h.setUint32(18, db.length, true); h.setUint32(22, db.length, true); h.setUint16(26, nb.length, true); h.setUint16(28, 0, true);
@@ -221,7 +221,21 @@ ${merges.length ? `<mergeCells count="${merges.length}">${merges.join('')}</merg
     return zip(arq);
   }
 
-  function planilha(a) {
+  // só as linhas de um município de residência (grupos de duplicidade entram inteiros se alguma ficha for dele)
+  function filtrar(a, mun) {
+    const gr = new Set(a.duplicidades.filter((x) => x.mun_res === mun).map((x) => x.grupo));
+    return Object.assign({}, a, { municipio: mun, duplicidades: a.duplicidades.filter((x) => gr.has(x.grupo)), encerramento: a.encerramento.filter((x) => x.mun_res === mun),
+      obitos: a.obitos.filter((x) => x.mun_res === mun), resumo: a.resumo.filter((x) => x.municipio === mun) });
+  }
+  const semAcento = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  const nomeArquivo = (a, mun) => `pendencias_arboviroses_${mun ? semAcento(mun) : 'VIII_GERES'}_${a.data_ref}.xlsx`;
+  // municípios com alguma pendência
+  const municipiosCom = (a) => [...new Set(a.resumo.filter((x) => x.municipio !== 'VIII GERES' && (x.dup_avaliar || x.enc_10 || x.enc_venc || x.obitos)).map((x) => x.municipio))].sort((x, y) => x.localeCompare(y, 'pt-BR'));
+  // ZIP com uma planilha por município
+  function planilhasPorMunicipio(a) { return zip(municipiosCom(a).map((m) => [nomeArquivo(a, m), planilha(a, m)])); }
+
+  function planilha(a, mun) {
+    if (mun) a = filtrar(a, mun);
     const br = (t) => { const s = iso(t); return s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4); };
     const nomeCols = a.tem_nome ? [{ t: 'Nome do paciente', w: 30, v: (x) => x.nome }] : [];
     const maeCols = a.tem_nome ? [{ t: 'Nome da mãe', w: 28, v: (x) => x.mae }] : [];
@@ -241,12 +255,12 @@ ${merges.length ? `<mergeCells count="${merges.length}">${merges.join('')}</merg
     const resumo = {
       nome: 'Resumo', semFiltro: true, semGrade: true,
       topo: [
-        { texto: 'Pendências do Sinan: arboviroses da VIII GERES', titulo: true },
-        { texto: `Situação em ${br(Date.parse(a.data_ref))}, fichas notificadas em ${anosTxt} de residentes dos 7 municípios (dengue e chikungunya: Sinan Online; zika: Sinan Net).`, alto: 2 },
+        { texto: a.municipio ? `Pendências do Sinan: arboviroses, ${a.municipio} (VIII GERES)` : 'Pendências do Sinan: arboviroses da VIII GERES', titulo: true },
+        { texto: `Situação em ${br(Date.parse(a.data_ref))}, fichas notificadas em ${anosTxt} de residentes ${a.municipio ? 'de ' + a.municipio : 'dos 7 municípios'} (dengue e chikungunya: Sinan Online; zika: Sinan Net).`, alto: 2 },
         { texto: 'Possíveis duplicidades: mesma chave fonética do nome, mesma data de nascimento e mesmo agravo, com início dos sintomas até 30 dias de diferença. Em cada grupo, a sugestão "Manter" é a ficha de classificação mais específica (a mesma que o painel conta); as outras são marcadas "Avaliar exclusão". A decisão é do município: se forem a mesma pessoa e o mesmo episódio, fica a ficha mais completa e a outra é excluída no Sinan.', alto: 3 },
         { texto: `Encerramento: prazo de 60 dias da data de notificação. A aba "Encerramento" lista as fichas em aberto que vencem em até ${AVISO} dias ou já venceram (óbitos ficam na aba própria).`, alto: 2 },
         { texto: `Óbitos: fichas com evolução 2 (óbito pelo agravo), 3 (outras causas) ou 4 (em investigação), ou com data do óbito. PQA-VS, indicador 8 (Portaria GM/MS nº 6.878/2025): óbitos suspeitos de dengue e chikungunya encerrados em até 60 dias da notificação, qualquer que seja a classificação final; meta de ${META_PQA}%.`, alto: 3 },
-        { texto: 'ATENÇÃO: esta planilha tem dados pessoais. Envie a cada município só as linhas dele, por canal institucional, e não publique.', alto: 2 },
+        { texto: a.municipio ? `ATENÇÃO: esta planilha tem dados pessoais de residentes de ${a.municipio}. Envie só à vigilância epidemiológica do município, por canal institucional, e não publique.` : 'ATENÇÃO: esta planilha tem dados pessoais. Envie a cada município só as linhas dele (ou a planilha do município), por canal institucional, e não publique.', alto: 2 },
       ],
       colunas: [
         { t: 'Município de residência', w: 26, v: (x) => x.municipio, est: (x) => x.municipio === 'VIII GERES' ? 8 : 0 },
@@ -264,7 +278,7 @@ ${merges.length ? `<mergeCells count="${merges.length}">${merges.join('')}</merg
         { t: `PQA-VS ${a.ano_atual}: % encerrados em 60 dias (meta ${META_PQA}%)`, w: 15, tipo: 'dec', v: (x) => x.pqa_den ? Math.round(x.pqa_num / x.pqa_den * 1000) / 10 : null, est: (x) => x.pqa_den ? (x.pqa_num / x.pqa_den * 100 >= META_PQA ? 5 : 3) : 0 },
         { t: `PQA-VS ${a.ano_atual}: % máximo possível se os abertos forem encerrados no prazo`, w: 17, tipo: 'dec', v: (x) => x.pqa_den ? Math.round((x.pqa_num + x.pqa_prazo) / x.pqa_den * 1000) / 10 : null, est: (x) => x.pqa_den ? ((x.pqa_num + x.pqa_prazo) / x.pqa_den * 100 >= META_PQA ? 5 : 3) : 0 },
       ],
-      linhas: S.filter((x) => x.municipio === 'VIII GERES' || x.dup_grupos || x.enc_10 || x.enc_venc || x.obitos),
+      linhas: a.municipio ? S : S.filter((x) => x.municipio === 'VIII GERES' || x.dup_grupos || x.enc_10 || x.enc_venc || x.obitos),
     };
     const dup = {
       nome: 'Duplicidades', vazio: 'Nenhuma possível duplicidade encontrada.',
@@ -319,6 +333,6 @@ ${merges.length ? `<mergeCells count="${merges.length}">${merges.join('')}</merg
     return xlsx(abas);
   }
 
-  const api = { analisar, planilha, resumoTexto, PRAZO, AVISO, META_PQA };
+  const api = { analisar, planilha, planilhasPorMunicipio, municipiosCom, nomeArquivo, resumoTexto, PRAZO, AVISO, META_PQA };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else global.ArboPend = api;
 })(typeof window !== 'undefined' ? window : globalThis);

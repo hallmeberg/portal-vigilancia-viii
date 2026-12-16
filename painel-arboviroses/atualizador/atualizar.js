@@ -50,9 +50,11 @@ try {
   pend.resumo.filter((x) => x.municipio === P.REG && x.pqa_den).forEach((x) => console.log(`  PQA-VS ${pend.ano_atual} ${x.agravo}: ${x.pqa_num} de ${x.pqa_den} óbitos encerrados em até 60 dias (${x.pqa_prazo} ainda no prazo).`));
   const pasta = path.resolve(pastaPend || path.dirname(path.resolve(arquivos[0])));
   if (pasta.startsWith(path.resolve(PASTA, '..'))) throw new Error('a planilha tem dados pessoais e não pode ser gravada dentro do repositório; use --pendencias com outra pasta');
-  const arq = path.join(pasta, `pendencias_arboviroses_VIII_GERES_${pend.data_ref}.xlsx`);
+  const arq = path.join(pasta, Q.nomeArquivo(pend));
   fs.writeFileSync(arq, Q.planilha(pend));
-  console.log('Planilha de pendências (dados pessoais, não publicar): ' + arq);
+  const sub = path.join(pasta, `pendencias_por_municipio_${pend.data_ref}`); fs.mkdirSync(sub, { recursive: true });
+  const muns = Q.municipiosCom(pend); for (const m of muns) fs.writeFileSync(path.join(sub, Q.nomeArquivo(pend, m)), Q.planilha(pend, m));
+  console.log('Planilhas de pendências (dados pessoais, não publicar): ' + arq + ' e ' + muns.length + ' por município em ' + sub);
 } catch (e) { console.log('Aviso: pendências não calculadas: ' + e.message); }
 if (simular) { console.log('(simulação: painel não gravado)'); process.exit(0); }
 

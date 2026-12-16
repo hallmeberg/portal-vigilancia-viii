@@ -81,7 +81,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 
   <section class="passo" id="pP">
     <h2><span class="num">4</span>Pendências para os municípios</h2>
-    <p>Depois da conferência, aparecem aqui as fichas que pedem ação dos municípios: possíveis duplicidades, fichas em aberto com prazo de encerramento (60 dias) vencendo em até 10 dias ou já vencido, e óbitos (prazo do PQA-VS). Baixe a planilha e envie a cada município as linhas dele.</p>
+    <p>Depois da conferência, aparecem aqui as fichas que pedem ação dos municípios: possíveis duplicidades, fichas em aberto com prazo de encerramento (60 dias) vencendo em até 10 dias ou já vencido, e óbitos (prazo do PQA-VS). Baixe a planilha de cada município (ou todas num ZIP) e envie a cada um a sua.</p>
     <div id="mP"><p class="dica">Clique em Conferir primeiro.</p></div>
   </section>
 
@@ -219,23 +219,28 @@ function mostrarPendencias(erro) {
   const muns = Object.values(ArboProc.MUN).sort((a, b) => a.localeCompare(b, 'pt-BR')).concat([ArboProc.REG]);
   const soma = (m, c) => pend.resumo.filter((x) => x.municipio === m).reduce((s, x) => s + (x[c] || 0), 0);
   const cel = (v, cls) => `<td class="n${v > 0 && cls ? ' ' + cls : ''}">${fmt(v)}</td>`;
-  const linhas = muns.map((m) => `<tr${m === ArboProc.REG ? ' style="font-weight:700"' : ''}><td>${esc(m)}</td>${cel(soma(m, 'dup_avaliar'), 'cel-a')}${cel(soma(m, 'enc_10'), 'cel-v')}${cel(soma(m, 'enc_venc'), 'cel-a')}${cel(soma(m, 'obitos_abertos'), 'cel-a')}${cel(soma(m, 'obitos_urgentes'), 'cel-v')}</tr>`).join('');
+  const comPend = new Set(ArboPend.municipiosCom(pend));
+  const linhas = muns.map((m) => `<tr${m === ArboProc.REG ? ' style="font-weight:700"' : ''}><td>${esc(m)}</td>${cel(soma(m, 'dup_avaliar'), 'cel-a')}${cel(soma(m, 'enc_10'), 'cel-v')}${cel(soma(m, 'enc_venc'), 'cel-a')}${cel(soma(m, 'obitos_abertos'), 'cel-a')}${cel(soma(m, 'obitos_urgentes'), 'cel-v')}<td>${m === ArboProc.REG ? '' : comPend.has(m) ? `<button class="bMun" data-m="${esc(m)}" style="min-height:34px;padding:0 12px;font-size:14px">Baixar</button>` : '<span class="dica">sem pendências</span>'}</td></tr>`).join('');
   const pqa = pend.resumo.filter((x) => x.municipio === ArboProc.REG && x.pqa_den);
   const pqaTxt = pqa.length ? ' PQA-VS ' + pend.ano_atual + ' (óbitos encerrados em até 60 dias, meta 75%): ' + pqa.map((x) => `${esc(x.agravo)} ${fmt(x.pqa_num)} de ${fmt(x.pqa_den)}${x.pqa_prazo ? `, ${fmt(x.pqa_prazo)} ainda no prazo` : ''}`).join('; ') + '.' : '';
   const urg = t.enc_10 + t.obitos_urgentes;
   let h = `<div class="msg ${urg || t.dup_avaliar ? 'aviso' : 'ok'}"><b>Situação em ${new Date().toLocaleDateString('pt-BR')}</b> (fichas de ${esc(anos)}, residentes dos 7 municípios): ` +
     `${fmt(t.dup_avaliar)} ficha(s) em ${fmt(t.dup_grupos)} grupo(s) de possível duplicidade; ${fmt(t.enc_10)} ficha(s) com encerramento vencendo em até 10 dias e ${fmt(t.enc_venc)} já vencida(s); ` +
     `${fmt(t.obitos_abertos)} óbito(s) em aberto, ${fmt(t.obitos_urgentes)} com prazo vencido ou em até 10 dias.${pqaTxt}</div>`;
-  h += `<div class="scroll"><table><thead><tr><th>Município de residência</th><th class="n">Possíveis duplicidades (fichas a avaliar)</th><th class="n">Encerramento em até 10 dias</th><th class="n">Encerramento vencido</th><th class="n">Óbitos em aberto</th><th class="n">Óbitos vencidos ou em até 10 dias</th></tr></thead><tbody>${linhas}</tbody></table></div>`;
-  h += `<div class="linha"><button id="bPlan" class="pri">Baixar planilha de pendências (Excel)</button></div>`;
-  h += `<p class="dica">A planilha tem as abas Resumo, Óbitos, Encerramento e Duplicidades, com número da notificação, unidade notificadora, datas${pend.tem_nome ? ', nome do paciente e da mãe' : ''} e município de notificação e de residência. <b>Tem dados pessoais:</b> é gerada só neste computador, não vai para o GitHub; envie a cada município apenas as linhas dele, por canal institucional. As contagens (sem nomes) aparecem no painel como alertas por município quando você publicar.</p>`;
+  h += `<div class="scroll"><table><thead><tr><th>Município de residência</th><th class="n">Possíveis duplicidades (fichas a avaliar)</th><th class="n">Encerramento em até 10 dias</th><th class="n">Encerramento vencido</th><th class="n">Óbitos em aberto</th><th class="n">Óbitos vencidos ou em até 10 dias</th><th>Planilha do município</th></tr></thead><tbody>${linhas}</tbody></table></div>`;
+  h += `<div class="linha"><button id="bZip" class="pri">Baixar uma planilha por município (ZIP)</button><button id="bPlan">Planilha da regional (todos os municípios)</button></div>`;
+  h += `<p class="dica">Cada município recebe a planilha só com os residentes dele (o ZIP traz uma por município com pendência). A planilha tem as abas Resumo, Óbitos, Encerramento e Duplicidades, com número da notificação, unidade notificadora, datas${pend.tem_nome ? ', nome do paciente e da mãe' : ''} e município de notificação e de residência. <b>Tem dados pessoais:</b> é gerada só neste computador, não vai para o GitHub; envie a cada município apenas a planilha dele, por canal institucional. As contagens (sem nomes) aparecem no painel como alertas por município quando você publicar.</p>`;
   $('#mP').innerHTML = h; $('#pP').classList.add('feito');
-  $('#bPlan').onclick = () => {
-    const bytes = ArboPend.planilha(pend);
-    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-    const a = document.createElement('a'); a.href = url; a.download = `pendencias_arboviroses_VIII_GERES_${pend.data_ref}.xlsx`; document.body.appendChild(a); a.click(); a.remove();
+  const baixar = (bytes, nome, tipo) => {
+    const url = URL.createObjectURL(new Blob([bytes], { type: tipo }));
+    const a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   };
+  const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  $('#bPlan').onclick = () => baixar(ArboPend.planilha(pend), ArboPend.nomeArquivo(pend), XLSX);
+  $('#bZip').onclick = () => baixar(ArboPend.planilhasPorMunicipio(pend), `pendencias_arboviroses_por_municipio_${pend.data_ref}.zip`, 'application/zip');
+  $('#bZip').disabled = !comPend.size;
+  document.querySelectorAll('#mP .bMun').forEach((b) => { b.onclick = () => baixar(ArboPend.planilha(pend, b.dataset.m), ArboPend.nomeArquivo(pend, b.dataset.m), XLSX); });
 }
 function pedirPopulacao(anos) {
   const muns = Object.values(ArboProc.MUN).sort((a, b) => a.localeCompare(b, 'pt-BR'));
