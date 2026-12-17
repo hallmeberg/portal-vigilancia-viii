@@ -16,6 +16,7 @@ Mortalidade e natalidade da VIII Região de Saúde de Pernambuco e de seus 7 mun
 | Tabela | Todos os anos (2006–2026) de uma vez, por indicador |
 | Perfil dos nascidos vivos | Anomalia congênita, tipo de parto, sexo, idade da mãe, semanas de gestação e peso ao nascer, com tipos de anomalia por grupo prioritário do Ministério da Saúde |
 | Campo 37 | Investigação de óbitos maternos: classificação do período de ocorrência do óbito (Campo 37 da DO) para mulheres de 10 a 49 anos, com lista dos casos a investigar |
+| Indicadores mensais e perfil detalhado | Nascidos vivos por mês (residência e ocorrência em outro município), óbitos por tipo por mês (fetal, infantil, materno, geral), faixa etária da mãe, raça/cor do recém-nascido e da mãe, óbitos por faixa etária e por sexo, qualidade da informação (óbitos por causa mal definida, com alerta a partir de 5%) e um resumo dos 7 indicadores de mortalidade. **Corte de dados até 09/11/2026**, mais antigo que o das demais abas até a próxima atualização |
 
 Filtros: território (VIII GERES ou um dos 7 municípios) e ano.
 
@@ -54,6 +55,11 @@ Os arquivos do SIM/SINASC são lidos só pelo Claude, em sessão isolada. O `ind
 - O painel original no Claude é do tipo "Dashboard" (dados em banco próprio da plataforma) e não pode ser exportado automaticamente: esta cópia estática foi reconstruída à mão (HTML, CSS e JavaScript próprios, com os mesmos cálculos e o mesmo desenho dos gráficos), com os dados agregados do dia da publicação embutidos no arquivo.
 
 ## Histórico
+
+### 17/12/2026
+- Nova aba "Indicadores mensais e perfil detalhado": nascidos vivos por mês (residência e ocorrência em outro município), óbitos por tipo por mês (fetal, infantil, materno, geral), faixa etária da mãe, raça/cor do recém-nascido e da mãe, óbitos por faixa etária e por sexo, óbitos por causa mal definida (com alerta a partir de 5%) e um resumo dos 7 indicadores de mortalidade. Série completa de 2006 a 2026, mês a mês.
+- A raça/cor do recém-nascido (RACACOR) aparece quase sempre como "Ignorado" nas bases mais antigas; a da mãe (RACACORMAE) é mais completa — registrado em Sobre os dados.
+- **Esta aba ficou com corte de dados até 09/11/2026**, mais antigo que o das demais abas (já em 01/12 e 27/11, pela atualização de 03/12/2026 abaixo). O aviso aparece na própria aba e em Sobre os dados; será eliminado na próxima atualização, quando todas as abas passarem a usar o mesmo corte.
 
 ### 03/12/2026
 - Atualização de 2026 com `DO2026.DBF` e `DN2026.DBF` exportados em 03/12/2026: óbitos até 01/12/2026 e nascimentos até 27/11/2026 (antes: 09/11 e 08/11).
