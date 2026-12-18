@@ -88,6 +88,7 @@ Depois de editar, envie o `index.html` para a branch `main` do repositório. O G
 ## 6. Histórico de alterações
 
 ### 18/12/2026
+- **Painel de Situação de Saúde: revisão dos gráficos** para não haver textos sobrepostos ou cortados no computador e no celular (séries, barras por município, mapas, Campo 37 e tabelas). Detalhes em [painel-situacao-saude/LEIAME.md](painel-situacao-saude/LEIAME.md).
 - **Painel de Situação de Saúde atualizado** com as bases do SIM e do SINASC de 2025 e 2026 exportadas em 18/12/2026 (2026: óbitos até 14/12 e nascimentos até 11/12). Todas as abas no mesmo corte; corrigidos os gráficos mensais, que estavam sem barras. Detalhes em [painel-situacao-saude/LEIAME.md](painel-situacao-saude/LEIAME.md).
 
 ### 14/12/2026

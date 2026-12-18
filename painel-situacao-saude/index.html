@@ -118,9 +118,9 @@ button, input, select { font: inherit; color: inherit; }
 .pss-tip b{font-variant-numeric:tabular-nums}
 .pss-tip small{color:var(--cds-text-secondary);display:block}
 .pss-tabwrap{overflow-x:auto;min-height:120px}
-.pss-tabela{border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums;width:100%}
-.pss-tabela th,.pss-tabela td{padding:6px 8px;border-bottom:1px solid var(--color-border-line);text-align:right;white-space:nowrap}
-.pss-tabela th:first-child,.pss-tabela td:first-child{text-align:left;position:sticky;left:0;background:var(--color-panel);white-space:normal;min-width:170px}
+.pss-tabela{border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums;width:100%}
+.pss-tabela th,.pss-tabela td{padding:6px 5px;border-bottom:1px solid var(--color-border-line);text-align:right;white-space:nowrap}
+.pss-tabela th:first-child,.pss-tabela td:first-child{text-align:left;position:sticky;left:0;background:var(--color-panel);white-space:normal;min-width:150px;box-shadow:1px 0 0 var(--color-border-line)}
 .pss-tabela thead th{color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium)}
 .pss-tabela td.ok{color:var(--pe-ok);font-weight:600}
 .pss-tabela td.ruim{color:var(--pe-ruim);font-weight:600}
@@ -135,6 +135,7 @@ button, input, select { font: inherit; color: inherit; }
 .pss-rodape{margin:0;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);text-align:center;padding-bottom:var(--cds-pad-md)}
 [data-dash-source-state=refreshing]{opacity:.5}
 @media (max-width:520px){.pss-hero-txt{max-width:100%}.pss-arcos{opacity:.35}}
+@media (max-width:600px){.pss-tabela th,.pss-tabela td{white-space:normal;padding:6px 4px}.pss-tabela td{word-break:normal}.pss-tabela th:first-child,.pss-tabela td:first-child{min-width:120px}}
 .pss-h3{margin:0 0 6px;font-size:var(--cds-font-size-body);font-weight:var(--cds-font-weight-medium)}
 .pss-minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:var(--cds-gap-sm)}
 .pss-mini{font:inherit;text-align:left;position:relative;overflow:hidden;background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:12px 12px 10px;padding-top:16px;cursor:pointer;color:var(--color-fg);display:flex;flex-direction:column;gap:3px}
@@ -423,13 +424,13 @@ button, input, select { font: inherit; color: inherit; }
   <div class="pss-bloco" id="mensal-maldefinida">
     <h3 class="pss-h3">Qualidade da informação: óbitos por causa mal definida</h3>
     <p class="pss-unid">Proporção de óbitos não fetais com causa básica no capítulo XVIII da CID-10 (R00–R99). Meta do Ministério da Saúde: menos de 5%.</p>
-    <div data-draw="mes-maldefinida" data-source="obitos_causa_mal_definida"></div>
+    <div class="pss-tabwrap" data-draw="mes-maldefinida" data-source="obitos_causa_mal_definida"></div>
   </div>
 
   <div class="pss-bloco" id="mensal-resumo">
     <h3 class="pss-h3">Indicadores de mortalidade da vigilância: resumo</h3>
     <p class="pss-unid">Os 7 indicadores de mortalidade já mostrados em Indicadores, reunidos em uma única tabela.</p>
-    <div data-draw="mes-resumo" data-source="indicadores metas"></div>
+    <div class="pss-tabwrap" data-draw="mes-resumo" data-source="indicadores metas"></div>
   </div>
 </section>
 
@@ -809,6 +810,58 @@ function dica(caixa) {
     esconder() { t.style.opacity = 0; }
   };
 }
+const NOMES_CURTOS = { 'Santa Maria da Boa Vista': 'Sta. Maria da B. Vista', 'Defeitos da parede abdominal': 'Parede abdominal',
+  'Defeitos de órgãos genitais': 'Órgãos genitais', 'Defeitos do tubo neural': 'Tubo neural', 'Cardiopatias congênitas': 'Cardiopatias' };
+// Largura de um texto mesmo quando a seção está oculta (getComputedTextLength devolve 0 nesse caso).
+const _cv = document.createElement('canvas').getContext('2d');
+function larguraTxt(no) {
+  const w = no.getComputedTextLength(); if (w) return w;
+  const cs = getComputedStyle(no); _cv.font = (cs.fontWeight || 400) + ' ' + (no.style.fontSize || cs.fontSize || '12px') + ' ' + (cs.fontFamily || 'sans-serif');
+  return _cv.measureText(no.textContent).width;
+}
+// Encurta (ou corta com reticências) rótulos que não cabem em maxW; o nome completo fica no title (passar o mouse).
+function encaixaRotulos(sel, maxW) {
+  sel.each(function () {
+    if (larguraTxt(this) <= maxW) return;
+    const orig = this.textContent; const curto = NOMES_CURTOS[orig];
+    if (curto) this.textContent = curto;
+    let t = this.textContent;
+    while (t.length > 4 && larguraTxt(this) > maxW) { t = t.slice(0, -1); this.textContent = t.trimEnd() + '…'; }
+    d3.select(this).append('title').text(orig);
+  });
+}
+// Contorno da cor do fundo atrás do texto, para ler sobre linhas e bordas.
+function halo(sel, w) { return sel.style('paint-order', 'stroke').style('stroke', 'var(--color-panel)').style('stroke-width', (w || 3) + 'px').style('stroke-linejoin', 'round'); }
+// Rótulo do ano selecionado numa série: abaixo do ponto quando a linha chega por cima, acima no caso contrário.
+function posRotuloSerie(s, at, x, y, yMin, yMax) {
+  const k = s.indexOf(at); const viz = [s[k - 1], s[k + 1]].filter(Boolean);
+  const py = y(at.valor);
+  let abaixo = viz.length > 0 && d3.mean(viz, (r) => y(r.valor)) < py - 2;
+  if (abaixo && py + 22 > yMax) abaixo = false;
+  if (!abaixo && py - 14 < yMin) abaixo = true;
+  const ult = k === s.length - 1 || x(at.ano) + 30 > x.range()[1], pri = k === 0 || x(at.ano) - 30 < x.range()[0];
+  return { x: x(at.ano) + (ult ? -8 : pri ? 8 : 0), y: abaixo ? py + 22 : py - 12, anchor: ult ? 'end' : pri ? 'start' : 'middle' };
+}
+// Afasta rótulos de mapa que se sobrepõem (deslocamento vertical, dentro da área do desenho).
+function afastaRotulos(nos, H) {
+  for (let it = 0; it < 60; it++) {
+    let mexeu = false;
+    const bb = nos.map((n) => ({ n, b: n.getBBox() }));
+    for (let i = 0; i < bb.length; i++) for (let j = i + 1; j < bb.length; j++) {
+      const a = bb[i].b, b = bb[j].b;
+      const ox = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) + 2;
+      const oy = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) + 2;
+      if (ox > 0 && oy > 0) {
+        const [cima, baixo] = a.y + a.height / 2 <= b.y + b.height / 2 ? [bb[i], bb[j]] : [bb[j], bb[i]];
+        const d = oy / 2 + 0.5;
+        cima.n.setAttribute('y', Math.max(cima.b.height * 0.6, +cima.n.getAttribute('y') - d));
+        baixo.n.setAttribute('y', Math.min(H - baixo.b.height * 0.5, +baixo.n.getAttribute('y') + d));
+        mexeu = true;
+      }
+    }
+    if (!mexeu) break;
+  }
+}
 function txtCaso(i, n) { return i === 'prenatal' ? fi(n) + ' NV com 7+ consultas' : fi(n) + (n === 1 ? ' óbito' : ' óbitos'); }
 function rotAno(a) { return a === ANO_PARCIAL ? a + ' (parcial)' : a === ANO_PRELIM ? a + ' (preliminar)' : String(a); }
 
@@ -965,7 +1018,10 @@ dash.draw('serie', (el) => {
   const gy = svg.append('g');
   gy.call(d3.axisLeft(y).ticks(5).tickFormat((v) => loc.format(',~f')(v)));
   let ml = 0; gy.selectAll('text').each(function () { ml = Math.max(ml, this.getComputedTextLength()); });
-  const L = ml + 14, R = 46;
+  let R = 46;
+  { const pr = svg.append('text').style('font-size', '11px').style('font-weight', 600).text(mv != null ? 'Meta ' + f1(mv) : 'VIII GERES');
+    R = Math.max(R, pr.node().getComputedTextLength() + 12); if (reg.length) R = Math.max(R, 80); pr.remove(); }
+  const L = ml + 14;
   gy.attr('transform', 'translate(' + L + ',0)');
   gy.call((g) => g.select('.domain').remove());
   gy.selectAll('.tick line').attr('x2', W - L - R).style('stroke', 'var(--cds-chart-grid)');
@@ -978,8 +1034,10 @@ dash.draw('serie', (el) => {
   if (reg.length) {
     svg.append('path').attr('d', ln(reg)).style('fill', 'none').style('stroke', 'var(--cds-chart-muted)').style('stroke-width', 2);
     const u = reg[reg.length - 1];
-    svg.append('text').attr('x', x(u.ano) + 6).attr('y', y(u.valor)).attr('dy', '0.32em').text('VIII GERES')
-      .style('font-size', '11px').style('fill', 'var(--cds-text-secondary)');
+    let yr = y(u.valor);
+    if (mv != null && Math.abs(yr - y(mv)) < 13) yr = y(mv) + (yr >= y(mv) ? 13 : -13);
+    halo(svg.append('text').attr('x', x(u.ano) + 11).attr('y', yr).attr('dy', '0.32em').text('VIII GERES')
+      .style('font-size', '11px').style('fill', 'var(--cds-text-secondary)'));
   }
   if (mv != null) {
     svg.append('line').attr('x1', L).attr('x2', W - R).attr('y1', y(mv)).attr('y2', y(mv))
@@ -995,8 +1053,9 @@ dash.draw('serie', (el) => {
     .style('fill', (r) => r.ano >= ANO_PRELIM ? 'var(--color-panel)' : I.cor).style('stroke', I.cor).style('stroke-width', 2);
   const at = s.find((r) => r.ano === ano);
   if (at) {
-    svg.append('text').attr('x', x(at.ano)).attr('y', y(at.valor) - 12).attr('text-anchor', at.ano > 2023 ? 'end' : at.ano < 2008 ? 'start' : 'middle')
-      .text(f1(at.valor) + (ind === 'prenatal' ? '%' : '')).style('font-size', '13px').style('font-weight', 700).style('fill', 'var(--color-fg)');
+    const pr = posRotuloSerie(s, at, x, y, 14, H - 28);
+    halo(svg.append('text').attr('x', pr.x).attr('y', pr.y).attr('text-anchor', pr.anchor)
+      .text(f1(at.valor) + (ind === 'prenatal' ? '%' : '')).style('font-size', '13px').style('font-weight', 700).style('fill', 'var(--color-fg)'), 4);
   }
   const tip = dica(el);
   const guia = svg.append('line').attr('y1', 14).attr('y2', H - 28).style('stroke', 'var(--cds-chart-reference)').style('opacity', 0);
@@ -1034,11 +1093,12 @@ dash.draw('comp', (el) => {
   lab.selectAll('text').data(ord).join('text').text((r) => r.territorio === REGIAO ? 'VIII GERES' : r.territorio)
     .attr('y', (r, k) => top + k * (bh + gap) + bh / 2).attr('dy', '0.32em')
     .style('font-size', '12px').style('fill', 'var(--color-fg)').style('font-weight', (r) => r.territorio === REGIAO || r.territorio === terr ? 700 : 400);
-  let lw = 0; lab.selectAll('text').each(function () { lw = Math.max(lw, this.getComputedTextLength()); });
+  let lw = 0; lab.selectAll('text').each(function () { lw = Math.max(lw, larguraTxt(this)); });
   const L = Math.min(lw + 10, W * 0.42);
+  encaixaRotulos(lab.selectAll('text'), L - 8);
   const valTxt = (r) => f1(r.valor) + (ind === 'prenatal' ? '%' : '') + ' (' + fi(r.numerador) + ')';
-  const probe = svg.append('text').style('font-size', '12px').text(valTxt(ord.reduce((a, b) => (valTxt(a).length >= valTxt(b).length ? a : b))));
-  const vw = probe.node().getComputedTextLength() + 10; probe.remove();
+  const probe = svg.append('text').style('font-size', '12px').style('font-variant-numeric', 'tabular-nums');
+  const vw = d3.max(ord, (r) => larguraTxt(probe.text(valTxt(r)).node())) + 12; probe.remove();
   const metas = ord.map((r) => metaDe(r.territorio, ind)).filter(Boolean).map((m) => Number(m.meta));
   const xmax = Math.max(d3.max(ord, (r) => r.valor), d3.max(metas) || 0) || 1;
   const x = d3.scaleLinear().domain([0, xmax]).range([L, W - vw]);
@@ -1056,7 +1116,7 @@ dash.draw('comp', (el) => {
     .style('cursor', 'pointer').on('click', (ev, r) => dash.setParams({ territorio: r.territorio }));
   svg.append('g').selectAll('text').data(ord).join('text').text(valTxt)
     .attr('x', (r) => x(r.valor) + 6).attr('y', (r, k) => top + k * (bh + gap) + bh / 2).attr('dy', '0.32em')
-    .style('font-size', '12px').style('fill', 'var(--color-fg)').style('font-variant-numeric', 'tabular-nums');
+    .style('font-size', '12px').style('fill', 'var(--color-fg)').style('font-variant-numeric', 'tabular-nums').call(halo);
   const mr = metaDe(REGIAO, ind);
   if (mr && !I.maiorMelhor) {
     const mv = Number(mr.meta);
@@ -1065,6 +1125,7 @@ dash.draw('comp', (el) => {
     svg.append('text').attr('x', x(mv)).attr('y', top - 9).attr('text-anchor', 'middle').text('Meta ' + f1(mv))
       .style('font-size', '11px').style('fill', 'var(--pe-vermelho)').style('font-weight', 600);
   }
+  svg.selectAll('text').filter(function () { return this.style.paintOrder === 'stroke'; }).raise();
   const tip = dica(el);
   svg.append('g').selectAll('rect').data(ord).join('rect')
     .attr('x', 0).attr('y', (r, k) => top + k * (bh + gap)).attr('width', W).attr('height', bh).style('fill', 'transparent').style('cursor', 'pointer')
@@ -1100,6 +1161,7 @@ dash.draw('tabela', (el) => {
     });
   });
   el.replaceChildren(t);
+  requestAnimationFrame(() => { el.scrollLeft = el.scrollWidth; });
 });
 
 // ---------- interação ----------
@@ -1165,11 +1227,12 @@ dash.draw('pf-dist', (el) => {
   const lab = svg.append('g');
   lab.selectAll('text').data(cats).join('text').text((r) => r.categoria)
     .attr('y', (r, k) => top + k * (bh + gap) + bh / 2).attr('dy', '0.32em').style('font-size', '12px').style('fill', 'var(--color-fg)');
-  let lw = 0; lab.selectAll('text').each(function () { lw = Math.max(lw, this.getComputedTextLength()); });
+  let lw = 0; lab.selectAll('text').each(function () { lw = Math.max(lw, larguraTxt(this)); });
   const L = Math.min(lw + 10, W * 0.45);
+  encaixaRotulos(lab.selectAll('text'), L - 8);
   const txt = (r) => (r.percentual == null ? '—' : f1(r.percentual) + '%') + ' (' + fi(r.nascidos_vivos) + ')';
-  const probe = svg.append('text').style('font-size', '12px').text(txt(cats.reduce((a, b) => (txt(a).length >= txt(b).length ? a : b))));
-  const vw = probe.node().getComputedTextLength() + 10; probe.remove();
+  const probe = svg.append('text').style('font-size', '12px').style('font-variant-numeric', 'tabular-nums');
+  const vw = d3.max(cats, (r) => larguraTxt(probe.text(txt(r)).node())) + 12; probe.remove();
   const xmax = Math.max(d3.max(cats, (r) => r.percentual || 0), d3.max(reg, (r) => r.percentual || 0) || 0) || 1;
   const x = d3.scaleLinear().domain([0, xmax]).range([L, W - vw]);
   svg.append('g').selectAll('rect').data(cats).join('rect')
@@ -1178,7 +1241,7 @@ dash.draw('pf-dist', (el) => {
     .style('fill', (r) => P.destaque.includes(r.categoria) ? P.cor : 'var(--cds-chart-muted)');
   svg.append('g').selectAll('text').data(cats).join('text').text(txt)
     .attr('x', (r) => x(r.percentual || 0) + 6).attr('y', (r, k) => top + k * (bh + gap) + bh / 2).attr('dy', '0.32em')
-    .style('font-size', '12px').style('fill', 'var(--color-fg)').style('font-variant-numeric', 'tabular-nums');
+    .style('font-size', '12px').style('fill', 'var(--color-fg)').style('font-variant-numeric', 'tabular-nums').call(halo);
   if (reg.length) {
     svg.append('g').selectAll('line').data(cats).join('line')
       .attr('x1', (r) => { const q = reg.find((z) => z.categoria === r.categoria); return x(q ? q.percentual || 0 : 0); })
@@ -1214,7 +1277,7 @@ dash.draw('pf-serie', (el) => {
   const y = d3.scaleLinear().domain([lo, d3.max(vals) * 1.1 || 1]).nice().range([H - 28, 12]);
   const gy = svg.append('g').call(d3.axisLeft(y).ticks(5).tickFormat((v) => loc.format(',~f')(v)));
   let ml = 0; gy.selectAll('text').each(function () { ml = Math.max(ml, this.getComputedTextLength()); });
-  const L = ml + 14, R = 70;
+  const L = ml + 14, R = 76;
   gy.attr('transform', 'translate(' + L + ',0)');
   gy.call((g) => g.select('.domain').remove());
   gy.selectAll('.tick line').attr('x2', W - L - R).style('stroke', 'var(--cds-chart-grid)');
@@ -1227,7 +1290,7 @@ dash.draw('pf-serie', (el) => {
   if (reg.length) {
     svg.append('path').attr('d', ln(reg)).style('fill', 'none').style('stroke', 'var(--cds-chart-muted)').style('stroke-width', 2);
     const u = reg[reg.length - 1];
-    svg.append('text').attr('x', x(u.ano) + 6).attr('y', y(u.valor)).attr('dy', '0.32em').text('VIII GERES').style('font-size', '11px').style('fill', 'var(--cds-text-secondary)');
+    halo(svg.append('text').attr('x', x(u.ano) + 10).attr('y', y(u.valor)).attr('dy', '0.32em').text('VIII GERES').style('font-size', '11px').style('fill', 'var(--cds-text-secondary)'));
   }
   const fech = s.filter((r) => r.ano < ANO_PRELIM), abert = s.filter((r) => r.ano >= ANO_PRELIM - 1);
   svg.append('path').attr('d', ln(fech)).style('fill', 'none').style('stroke', P.cor).style('stroke-width', 3);
@@ -1236,8 +1299,9 @@ dash.draw('pf-serie', (el) => {
     .attr('cx', (r) => x(r.ano)).attr('cy', (r) => y(r.valor)).attr('r', (r) => r.ano === ano ? 5.5 : 3)
     .style('fill', (r) => r.ano >= ANO_PRELIM ? 'var(--color-panel)' : P.cor).style('stroke', P.cor).style('stroke-width', 2);
   const at = s.find((r) => r.ano === ano);
-  if (at) svg.append('text').attr('x', x(at.ano)).attr('y', y(at.valor) - 11).attr('text-anchor', at.ano > 2022 ? 'end' : at.ano < 2009 ? 'start' : 'middle')
-    .text(pfFmt(i, at.valor)).style('font-size', '13px').style('font-weight', 700).style('fill', 'var(--color-fg)');
+  if (at) { const pr = posRotuloSerie(s, at, x, y, 12, H - 28);
+    halo(svg.append('text').attr('x', pr.x).attr('y', pr.y).attr('text-anchor', pr.anchor)
+      .text(pfFmt(i, at.valor)).style('font-size', '13px').style('font-weight', 700).style('fill', 'var(--color-fg)'), 4); }
   const tip = dica(el);
   const guia = svg.append('line').attr('y1', 12).attr('y2', H - 28).style('stroke', 'var(--cds-chart-reference)').style('opacity', 0);
   svg.append('rect').attr('x', L).attr('width', W - L - R).attr('height', H - 28).style('fill', 'transparent')
@@ -1272,11 +1336,12 @@ dash.draw('pf-comp', (el) => {
   lab.selectAll('text').data(ord).join('text').text((r) => r.territorio === REGIAO ? 'VIII GERES' : r.territorio)
     .attr('y', (r, k) => top + k * (bh + gap) + bh / 2).attr('dy', '0.32em')
     .style('font-size', '12px').style('fill', 'var(--color-fg)').style('font-weight', (r) => r.territorio === REGIAO || r.territorio === terr ? 700 : 400);
-  let lw = 0; lab.selectAll('text').each(function () { lw = Math.max(lw, this.getComputedTextLength()); });
+  let lw = 0; lab.selectAll('text').each(function () { lw = Math.max(lw, larguraTxt(this)); });
   const L = Math.min(lw + 10, W * 0.42);
+  encaixaRotulos(lab.selectAll('text'), L - 8);
   const txt = (r) => pfFmt(i, r.valor) + ' (' + fi(r.numerador) + ')';
-  const probe = svg.append('text').style('font-size', '12px').text(txt(ord.reduce((a, b) => (txt(a).length >= txt(b).length ? a : b))));
-  const vw = probe.node().getComputedTextLength() + 10; probe.remove();
+  const probe = svg.append('text').style('font-size', '12px').style('font-variant-numeric', 'tabular-nums');
+  const vw = d3.max(ord, (r) => larguraTxt(probe.text(txt(r)).node())) + 12; probe.remove();
   const lo = i === 'sexo' ? Math.min(80, d3.min(ord, (r) => r.valor) - 5) : 0;
   const x = d3.scaleLinear().domain([lo, d3.max(ord, (r) => r.valor) || 1]).range([L, W - vw]);
   svg.append('g').selectAll('rect').data(ord).join('rect')
@@ -1287,13 +1352,14 @@ dash.draw('pf-comp', (el) => {
     .style('stroke', (r) => r.territorio === terr ? 'var(--color-fg)' : 'none').style('stroke-width', 1.5);
   svg.append('g').selectAll('text').data(ord).join('text').text(txt)
     .attr('x', (r) => x(r.valor) + 6).attr('y', (r, k) => top + k * (bh + gap) + bh / 2).attr('dy', '0.32em')
-    .style('font-size', '12px').style('fill', 'var(--color-fg)').style('font-variant-numeric', 'tabular-nums');
+    .style('font-size', '12px').style('fill', 'var(--color-fg)').style('font-variant-numeric', 'tabular-nums').call(halo);
   if (regRow) {
     svg.append('line').attr('x1', x(regRow.valor)).attr('x2', x(regRow.valor)).attr('y1', top - 6).attr('y2', H - 4)
       .style('stroke', 'var(--pe-navy2)').style('stroke-dasharray', '5 4').style('stroke-width', 1.5);
     svg.append('text').attr('x', x(regRow.valor)).attr('y', top - 9).attr('text-anchor', 'middle').text('VIII GERES ' + pfFmt(i, regRow.valor))
       .style('font-size', '11px').style('fill', 'var(--pe-navy2)').style('font-weight', 600);
   }
+  svg.selectAll('text').filter(function () { return this.style.paintOrder === 'stroke'; }).raise();
   const tip = dica(el);
   svg.append('g').selectAll('rect').data(ord).join('rect')
     .attr('x', 0).attr('y', (r, k) => top + k * (bh + gap)).attr('width', W).attr('height', bh).style('fill', 'transparent').style('cursor', 'pointer')
@@ -1357,10 +1423,13 @@ dash.draw('mapa', (el) => {
   geo.features.forEach((f) => {
     const [cx, cy] = path.centroid(f); const r = val[f.properties.municipio];
     const g = rot.append('text').attr('x', cx).attr('y', cy).attr('text-anchor', 'middle');
-    g.append('tspan').attr('x', cx).attr('dy', '-0.2em').text(f.properties.municipio === 'Santa Maria da Boa Vista' ? 'Sta. Maria da B. Vista' : f.properties.municipio)
+    const nm = f.properties.municipio;
+    g.append('tspan').attr('x', cx).attr('dy', '-0.2em').text(nm === 'Santa Maria da Boa Vista' ? (W < 420 ? 'S. M. B. Vista' : 'Sta. Maria da B. Vista') : nm)
       .style('font-size', W < 420 ? '9px' : '10.5px').style('fill', 'var(--color-fg)');
     g.append('tspan').attr('x', cx).attr('dy', '1.15em').text(fmt(r)).style('font-size', W < 420 ? '11px' : '12.5px').style('font-weight', 700).style('fill', 'var(--color-fg)');
+    halo(g, 3);
   });
+  afastaRotulos(rot.selectAll('text').nodes(), H);
   const leg = document.createElement('div'); leg.className = 'pss-mapa-leg';
   const a = document.createElement('span'); a.textContent = fmt({ valor: ext[0] });
   const bar = document.createElement('span'); bar.className = 'barra'; bar.style.background = 'linear-gradient(90deg,#e6ebf5,' + HEX[ind] + ')';
@@ -1385,8 +1454,9 @@ dash.draw('pf-tipos', (el) => {
   const lab = svg.append('g');
   lab.selectAll('text').data(dados).join('text').text((r) => r.grupo).attr('y', (r, k) => top + k * (bh + gap) + bh / 2).attr('dy', '0.32em')
     .style('font-size', '12px').style('fill', 'var(--color-fg)');
-  let lw = 0; lab.selectAll('text').each(function () { lw = Math.max(lw, this.getComputedTextLength()); });
+  let lw = 0; lab.selectAll('text').each(function () { lw = Math.max(lw, larguraTxt(this)); });
   const L = Math.min(lw + 10, W * 0.5);
+  encaixaRotulos(lab.selectAll('text'), L - 8);
   const x = d3.scaleLinear().domain([0, d3.max(dados, (r) => r.nascidos_vivos) || 1]).range([L, W - 40]);
   svg.append('g').selectAll('rect').data(dados).join('rect').attr('x', L).attr('y', (r, k) => top + k * (bh + gap)).attr('height', bh).attr('rx', 3)
     .attr('width', (r) => Math.max(r.nascidos_vivos ? 2 : 0, x(r.nascidos_vivos) - L))
@@ -1396,7 +1466,7 @@ dash.draw('pf-tipos', (el) => {
     .style('font-size', '12px').style('font-weight', 600).style('fill', 'var(--color-fg)')
     .each(function (r) { if (r.tem) { this.setAttribute('data-source', 'anomalias'); this.setAttribute('data-field', 'nascidos_vivos'); this.setAttribute('data-where', 'territorio=' + enc(terr) + '&ano=' + ano + '&grupo=' + enc(r.grupo)); } });
   const t = svg.append('text').attr('x', 0).attr('y', H - 4).style('font-size', '12px').style('fill', 'var(--cds-text-secondary)');
-  t.append('tspan').text('Total de nascidos vivos com anomalia registrada: ');
+  t.append('tspan').text(W < 420 ? 'Total com anomalia registrada: ' : 'Total de nascidos vivos com anomalia registrada: ');
   const n = t.append('tspan').text(total ? fi(total.nascidos_vivos) : '0').style('font-weight', 700).style('fill', 'var(--color-fg)');
   if (total) n.attr('data-source', 'anomalias').attr('data-field', 'nascidos_vivos').attr('data-where', 'territorio=' + enc(terr) + '&ano=' + ano + '&grupo=' + enc(total.grupo));
 });
@@ -1447,8 +1517,9 @@ dash.draw('c37-comp', (el) => {
   lab.selectAll('text').data(dados).join('text').text((r) => r.territorio)
     .attr('y', (r, k) => top + k * (bh + gap) + bh / 2).attr('dy', '0.32em').style('font-size', '12px')
     .style('fill', 'var(--color-fg)').style('font-weight', (r) => r.territorio === REGIAO || r.territorio === terr ? 700 : 400);
-  let lw = 0; lab.selectAll('text').each(function () { lw = Math.max(lw, this.getComputedTextLength()); });
+  let lw = 0; lab.selectAll('text').each(function () { lw = Math.max(lw, larguraTxt(this)); });
   const L = Math.min(lw + 10, W * 0.4), R = 30;
+  encaixaRotulos(lab.selectAll('text'), L - 8);
   const x = d3.scaleLinear().domain([0, d3.max(dados, (r) => r.total) || 1]).range([L, W - R]);
   const linhas = svg.append('g').selectAll('g').data(dados).join('g')
     .attr('transform', (r, k) => 'translate(0,' + (top + k * (bh + gap)) + ')').style('cursor', 'pointer')
@@ -1495,10 +1566,10 @@ dash.draw('c37-serie', (el) => {
   const L = ml + 12;
   gy.attr('transform', 'translate(' + L + ',0)'); gy.select('.domain').remove();
   gy.selectAll('.tick line').attr('x2', W - L - 10).style('stroke', 'var(--cds-chart-grid)');
-  const x = d3.scaleBand().domain(anos).range([L + 4, W - 8]).paddingInner(0.28);
+  const x = d3.scaleBand().domain(anos).range([L + 4, W - 14]).paddingInner(0.28);
   const passo = W < 420 ? 5 : W < 700 ? 3 : 2;
   svg.append('g').attr('transform', 'translate(0,' + (H - 28) + ')')
-    .call(d3.axisBottom(x).tickValues(anos.filter((a) => a % passo === 0 || a === 2026)).tickSizeOuter(0))
+    .call(d3.axisBottom(x).tickValues(anos.filter((a) => (2026 - a) % passo === 0)).tickSizeOuter(0))
     .select('.domain').style('stroke', 'var(--cds-chart-axis)');
   const grp = svg.append('g').selectAll('g').data(dados).join('g').attr('transform', (r) => 'translate(' + x(r.ano) + ',0)');
   grp.each(function (r) {
@@ -1617,18 +1688,19 @@ function desenhaDistribuicao(el, linhas, opts) {
   lab.selectAll('text').data(linhas).join('text').text((r) => r.categoria)
     .attr('y', (r, k) => top + k * (bh + gap) + bh / 2).attr('dy', '0.32em')
     .style('font-size', '12px').style('fill', 'var(--color-fg)');
-  let lw = 0; lab.selectAll('text').each(function () { lw = Math.max(lw, this.getComputedTextLength()); });
+  let lw = 0; lab.selectAll('text').each(function () { lw = Math.max(lw, larguraTxt(this)); });
   const L = Math.min(lw + 10, W * 0.42);
+  encaixaRotulos(lab.selectAll('text'), L - 8);
   const valTxt = (r) => (total > 0 ? f1(r.valor / total * 100) + '%' : '0%') + ' (' + fi(r.valor) + ')';
   const probe = svg.append('text').style('font-size', '12px').text('100,0% (99.999)');
-  const vw = probe.node().getComputedTextLength() + 10; probe.remove();
+  const vw = larguraTxt(probe.node()) + 10; probe.remove();
   const x = d3.scaleLinear().domain([0, d3.max(linhas, (r) => r.valor) || 1]).range([L, W - vw]);
   svg.append('g').selectAll('rect').data(linhas).join('rect')
     .attr('x', L).attr('y', (r, k) => top + k * (bh + gap)).attr('height', bh)
     .attr('width', (r) => Math.max(1, x(r.valor) - L)).attr('rx', 4).style('fill', cor);
   svg.append('g').selectAll('text').data(linhas).join('text').text(valTxt)
     .attr('x', (r) => x(r.valor) + 6).attr('y', (r, k) => top + k * (bh + gap) + bh / 2).attr('dy', '0.32em')
-    .style('font-size', '12px').style('fill', 'var(--color-fg)').style('font-variant-numeric', 'tabular-nums');
+    .style('font-size', '12px').style('fill', 'var(--color-fg)').style('font-variant-numeric', 'tabular-nums').call(halo);
 }
 
 dash.draw('mes-nv', (el) => {

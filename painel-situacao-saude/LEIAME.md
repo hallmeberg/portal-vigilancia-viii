@@ -57,6 +57,16 @@ Os arquivos do SIM/SINASC são lidos só pelo Claude, em sessão isolada. O `ind
 
 ## Histórico
 
+### 18/12/2026 (gráficos)
+Revisão de todos os gráficos em tela de computador (1400 px), tablet (1024 e 768 px) e celular (390, 360 e 320 px), para todos os territórios, anos e abas, procurando textos sobrepostos ou cortados. Os dados não mudaram. Correções:
+- **Série histórica** (indicadores e perfil dos nascidos vivos): o rótulo "Meta" saía cortado na borda direita; o valor do ano selecionado ficava em cima da linha tracejada de 2025/2026; o rótulo "VIII GERES" encostava no último ponto e podia cair em cima do rótulo da meta. Agora a margem direita é calculada pelo tamanho do texto, o valor vai para cima ou para baixo do ponto conforme a linha chega, e os rótulos têm contorno branco.
+- **Barras por município** (indicadores, perfil e Campo 37) e **tipos de anomalia**: nomes longos ("Santa Maria da Boa Vista", "Defeitos da parede abdominal") entravam por baixo das barras no celular; agora são abreviados quando não cabem, com o nome completo ao passar o mouse. Os valores ficam legíveis sobre a linha tracejada da meta / VIII GERES, e a largura dos valores é medida de verdade (antes um valor podia sair cortado).
+- **Tipos de anomalia**: quando o painel era aberto com outro indicador do perfil e depois se voltava para "Anomalia congênita", os nomes dos grupos ficavam todos sobre as barras (as medidas eram feitas com a seção oculta). Corrigido.
+- **Mapas**: nomes e valores de municípios vizinhos (Lagoa Grande, Santa Maria da Boa Vista e Orocó) se sobrepunham no celular; agora são afastados automaticamente e ganharam contorno branco.
+- **Campo 37, série histórica**: os anos 2025 e 2026 do eixo saíam colados; os rótulos agora contam a partir de 2026 em intervalos regulares.
+- **Tabela "Todos os anos"**: em tela de computador a coluna de 2026 ficava escondida; agora a tabela cabe e, quando precisa rolar, abre já nos anos mais recentes, com a coluna dos indicadores fixa.
+- **Tabelas da aba mensal** (causa mal definida e resumo): no celular as colunas da direita ficavam cortadas; agora os títulos quebram linha e a tabela cabe na tela.
+
 ### 18/12/2026
 - Atualização de **2025 e 2026** com `DO2025/DN2025` e `DO2026/DN2026` exportados em 18/12/2026. 2026: óbitos até 14/12/2026 e nascimentos até 11/12/2026. **Todas as abas agora usam o mesmo corte**; o aviso de corte de 09/11 na aba de indicadores mensais foi retirado.
 - VIII GERES em 2026: 1.321 óbitos evitáveis (antes 1.277), 550 por DCNT de 30 a 69 anos (527), 119 de menores de 5 anos (114), 99 de menores de 1 ano (94), 3 maternos (3), 141 por ATT (138), 72 a esclarecer (71), 6.641 nascidos vivos (6.386), dos quais 5.506 com 7+ consultas (5.298). Campo 37: 45 a investigar, 3 com causa obstétrica, 149 descartados. Causa mal definida: 8,2% dos óbitos não fetais (238 de 2.891), acima da meta de 5%.
