@@ -3,7 +3,7 @@ Uso: python3 -I atualiza_painel.py ANO DO.DBF DN.DBF index.html saida.html relat
 import sys, os, json, datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from load import load
-import agrega_do, agrega_dn, agrega_c37
+import agrega_do, agrega_dn, agrega_c37, agrega_mensal
 from regras import MUN
 import pandas as pd
 
@@ -36,6 +36,15 @@ troca('perfil_nascidos_vivos', agrega_dn.perfil_rows(n, ano))
 troca('tipos_anomalia', agrega_dn.anomalia_rows(n, ano, 'cod'))
 troca('campo37_resumo', agrega_c37.resumo_rows(c37, ano))
 troca('campo37_lista', agrega_c37.lista_rows(c37, ano))
+# aba de indicadores mensais e perfil detalhado (inclui linha VIII GERES)
+xm = do.copy(); xm['mun'] = xm.CODMUNRES.map(MUN); xm = xm[xm.mun.notna()].drop_duplicates(['NUMERODO'])
+xm = xm[pd.to_datetime(xm.DTOBITO, format='%d%m%Y', errors='coerce').dt.year == int(ano)]
+xm = xm.join(agrega_do.classifica(xm)[['anos','m1','mat']])
+terr = {m:i for i,m in enumerate(agrega_mensal.TERR)}
+for k, rows in agrega_mensal.tabelas(xm, n, ano).items():
+    if k in raw:
+        troca(k, rows)
+        raw[k].sort(key=lambda r: (terr[r['municipio']], int(r['ano']), int(r.get('mes') or 0)))
 # ordena como o original: município, ano
 ordm = {m:i for i,m in enumerate(MUN.values())}
 for k in ['obitos_nascimentos','perfil_nascidos_vivos','tipos_anomalia','campo37_resumo']:
@@ -51,9 +60,11 @@ def dmax(s):
     return v.max().strftime('%Y-%m-%d')
 def dexp(f):
     b = open(f,'rb').read(4); return f'{1900+b[1]:04d}-{b[2]:02d}-{b[3]:02d}'
-raw['atualizacao'] = [
-    {'base':'SIM (óbitos)','arquivo':os.path.basename(f_do).split('-')[-1],'data_exportacao':dexp(f_do),'ultimo_registro':dmax(do.DTOBITO)},
-    {'base':'SINASC (nascidos vivos)','arquivo':os.path.basename(f_dn).split('-')[-1],'data_exportacao':dexp(f_dn),'ultimo_registro':dmax(dn.DTNASC)}]
+ano_max = max(int(r['ano']) for r in raw['obitos_nascimentos'])
+if int(ano) == ano_max:
+  raw['atualizacao'] = [
+      {'base':'SIM (óbitos)','arquivo':os.path.basename(f_do).split('-')[-1],'data_exportacao':dexp(f_do),'ultimo_registro':dmax(do.DTOBITO)},
+      {'base':'SINASC (nascidos vivos)','arquivo':os.path.basename(f_dn).split('-')[-1],'data_exportacao':dexp(f_dn),'ultimo_registro':dmax(dn.DTNASC)}]
 
 html[idx] = 'window.__DASH_RAW__ = ' + json.dumps(raw, ensure_ascii=False, separators=(',',':')) + ';'
 open(f_out, 'w', encoding='utf-8').write('\n'.join(html))
@@ -65,7 +76,7 @@ for r in novas:
     rel['comparacao'].append({'municipio': r['municipio'], **{c: [int(velho[r['municipio']][c]), int(r[c])] for c in cols[2:]}})
 rel['outros_anos_inalterados'] = all(
     [x for x in antes[k] if x.get('ano') != ano] == [x for x in raw[k] if x.get('ano') != ano]
-    for k in ['obitos_nascimentos','perfil_nascidos_vivos','tipos_anomalia','campo37_resumo','populacao'])
+    for k in ['obitos_nascimentos','perfil_nascidos_vivos','tipos_anomalia','campo37_resumo','populacao','nv_residencia_mes','obitos_tipo_mes','raca_cor','obitos_faixa_etaria','obitos_sexo','obitos_causa_mal_definida'])
 rel['campo37_2026'] = {s: sum(int(x['obitos']) for x in raw['campo37_resumo'] if x['ano']==ano and x['situacao']==s) for s in agrega_c37.SITS}
 rel['campo37_lista_2026'] = sum(1 for x in raw['campo37_lista'] if x['ano']==ano)
 json.dump(rel, open(f_rel,'w'), ensure_ascii=False, indent=1)

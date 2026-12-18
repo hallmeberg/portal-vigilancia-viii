@@ -16,7 +16,7 @@ Mortalidade e natalidade da VIII Região de Saúde de Pernambuco e de seus 7 mun
 | Tabela | Todos os anos (2006–2026) de uma vez, por indicador |
 | Perfil dos nascidos vivos | Anomalia congênita, tipo de parto, sexo, idade da mãe, semanas de gestação e peso ao nascer, com tipos de anomalia por grupo prioritário do Ministério da Saúde |
 | Campo 37 | Investigação de óbitos maternos: classificação do período de ocorrência do óbito (Campo 37 da DO) para mulheres de 10 a 49 anos, com lista dos casos a investigar |
-| Indicadores mensais e perfil detalhado | Nascidos vivos por mês (residência e ocorrência em outro município), óbitos por tipo por mês (fetal, infantil, materno, geral), faixa etária da mãe, raça/cor do recém-nascido e da mãe, óbitos por faixa etária e por sexo, qualidade da informação (óbitos por causa mal definida, com alerta a partir de 5%) e um resumo dos 7 indicadores de mortalidade. **Corte de dados até 09/11/2026**, mais antigo que o das demais abas até a próxima atualização |
+| Indicadores mensais e perfil detalhado | Nascidos vivos por mês (residência e ocorrência em outro município), óbitos por tipo por mês (fetal, infantil, materno, geral), faixa etária da mãe, raça/cor do recém-nascido e da mãe, óbitos por faixa etária e por sexo, qualidade da informação (óbitos por causa mal definida, com alerta a partir de 5%) e um resumo dos 7 indicadores de mortalidade |
 
 Filtros: território (VIII GERES ou um dos 7 municípios) e ano.
 
@@ -25,7 +25,7 @@ Filtros: território (VIII GERES ou um dos 7 municípios) e ano.
 Diferente do Painel de Arboviroses, este painel **não tem botão de atualização no navegador**: por pedido de quem o criou, as bases do SIM (óbitos) e do SINASC (nascidos vivos) continuam sendo enviadas ao Claude, que recalcula os indicadores, valida a qualidade dos dados e gera um novo `index.html`.
 
 1. Envie ao Claude os arquivos atualizados do SIM (`DO*.DBF`) e do SINASC (`DN*.DBF`) do ano corrente (e do ano anterior, se ainda não fechado).
-2. O Claude roda `scripts/atualiza_painel.py`, que recalcula só o ano enviado (indicadores, perfil dos nascidos vivos, tipos de anomalia e Campo 37) e grava um novo `index.html` autônomo, com os demais anos intactos.
+2. O Claude roda `scripts/atualiza_painel.py` uma vez para cada ano enviado; ele recalcula só aquele ano (indicadores, perfil dos nascidos vivos, tipos de anomalia, Campo 37 e a aba de indicadores mensais) e grava um novo `index.html` autônomo, com os demais anos intactos.
 3. O Claude publica o `index.html` neste repositório (ou, manualmente: pasta `painel-situacao-saude` → **Add file → Upload files** → **Commit changes**). O site se atualiza em cerca de 1 minuto.
 
 ### Scripts (`scripts/`)
@@ -35,6 +35,7 @@ Diferente do Painel de Arboviroses, este painel **não tem botão de atualizaç�
 | `atualiza_painel.py` | Uso: `python3 atualiza_painel.py ANO DO.DBF DN.DBF index.html saida.html relatorio.json`. Troca os dados do ANO dentro do `index.html` e grava um relatório de comparação (só contagens) |
 | `regras.py` | Códigos dos 7 municípios e listas CID-10 de cada indicador (evitáveis <5 anos e 5–74 anos, DCNT, materna, ATT, a esclarecer) |
 | `agrega_do.py`, `agrega_dn.py`, `agrega_c37.py` | Contagens do SIM, do SINASC e do Campo 37 |
+| `agrega_mensal.py` | Aba de indicadores mensais e perfil detalhado (por mês, raça/cor, faixa etária, sexo e causa mal definida), com a linha VIII GERES |
 | `ref/municipios.csv` | Nomes dos municípios pelo código IBGE (repositório público kelvins/municipios-brasileiros), para o município de ocorrência no Campo 37 |
 
 Precisam de Python 3 com `pandas` e `dbfread`. Os arquivos DBF **nunca** entram no repositório (têm nomes, endereços e Cartão SUS).
@@ -55,6 +56,13 @@ Os arquivos do SIM/SINASC são lidos só pelo Claude, em sessão isolada. O `ind
 - O painel original no Claude é do tipo "Dashboard" (dados em banco próprio da plataforma) e não pode ser exportado automaticamente: esta cópia estática foi reconstruída à mão (HTML, CSS e JavaScript próprios, com os mesmos cálculos e o mesmo desenho dos gráficos), com os dados agregados do dia da publicação embutidos no arquivo.
 
 ## Histórico
+
+### 18/12/2026
+- Atualização de **2025 e 2026** com `DO2025/DN2025` e `DO2026/DN2026` exportados em 18/12/2026. 2026: óbitos até 14/12/2026 e nascimentos até 11/12/2026. **Todas as abas agora usam o mesmo corte**; o aviso de corte de 09/11 na aba de indicadores mensais foi retirado.
+- VIII GERES em 2026: 1.321 óbitos evitáveis (antes 1.277), 550 por DCNT de 30 a 69 anos (527), 119 de menores de 5 anos (114), 99 de menores de 1 ano (94), 3 maternos (3), 141 por ATT (138), 72 a esclarecer (71), 6.641 nascidos vivos (6.386), dos quais 5.506 com 7+ consultas (5.298). Campo 37: 45 a investigar, 3 com causa obstétrica, 149 descartados. Causa mal definida: 8,2% dos óbitos não fetais (238 de 2.891), acima da meta de 5%.
+- 2025 praticamente igual à versão anterior (ex.: 1.470 óbitos evitáveis contra 1.471; 8.539 nascidos vivos contra 8.540).
+- Correção na aba de indicadores mensais: as barras dos gráficos "Nascidos vivos por mês" e "Óbitos por tipo, por mês" não apareciam (o mês vinha como texto e a posição da barra não era calculada). Agora aparecem.
+- Novo `scripts/agrega_mensal.py`; conferido contra os valores de 2025 da aba (diferenças de 0 a 2 registros, por mudanças na própria base).
 
 ### 17/12/2026
 - Nova aba "Indicadores mensais e perfil detalhado": nascidos vivos por mês (residência e ocorrência em outro município), óbitos por tipo por mês (fetal, infantil, materno, geral), faixa etária da mãe, raça/cor do recém-nascido e da mãe, óbitos por faixa etária e por sexo, óbitos por causa mal definida (com alerta a partir de 5%) e um resumo dos 7 indicadores de mortalidade. Série completa de 2006 a 2026, mês a mês.

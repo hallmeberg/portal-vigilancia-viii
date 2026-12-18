@@ -6,7 +6,7 @@ Página inicial da Coordenação de Vigilância em Saúde da VIII GERES (SES-PE,
 - **Repositório:** https://github.com/hallmeberg/portal-vigilancia-viii
 - **Arquivo principal:** `index.html` (página única; logos e fotos embutidos no próprio arquivo)
 - **Cópia local:** `Desktop\Pagina de Apresentação V.S\Portal_Vigilancia_VIII_GERES.html`
-- **Última atualização:** 03/12/2026
+- **Última atualização:** 18/12/2026
 
 ---
 
@@ -86,6 +86,9 @@ Depois de editar, envie o `index.html` para a branch `main` do repositório. O G
 - [ ] Manter público o link do painel no Claude (ATT)
 
 ## 6. Histórico de alterações
+
+### 18/12/2026
+- **Painel de Situação de Saúde atualizado** com as bases do SIM e do SINASC de 2025 e 2026 exportadas em 18/12/2026 (2026: óbitos até 14/12 e nascimentos até 11/12). Todas as abas no mesmo corte; corrigidos os gráficos mensais, que estavam sem barras. Detalhes em [painel-situacao-saude/LEIAME.md](painel-situacao-saude/LEIAME.md).
 
 ### 14/12/2026
 - **Painel de Sazonalidade dos Vírus Respiratórios** publicado em `painel-sazonalidade/`, com a identidade visual do portal. Mostra a ocupação pediátrica e a classificação de risco do Hospital Dom Malan, lançadas diariamente pelo hospital em um formulário Google. O formulário foi implantado como app da Web, o histórico de 2026 (2.860 linhas) foi carregado na planilha e o card foi liberado. No mesmo dia, o formulário e o painel passaram a ter **sexo e faixa etária** (< 6 meses, 6 a 11 meses, 1 a 4, 5 a 9 e 10 anos ou mais), só em contagens por setor e perfil. Detalhes em [painel-sazonalidade/LEIAME.md](painel-sazonalidade/LEIAME.md).
